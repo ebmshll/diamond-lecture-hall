@@ -4961,7 +4961,17 @@ function initHall() {
   camera.position.set(0, 1.7, 80);
 
   /* ---------- helpers ---------- */
+  /* Plain materials (no textures or extras) are shared: the same colour,
+     roughness and metalness always returns the same material object, so
+     the static-mesh merge below can fold more pieces into one draw call.
+     Nothing in the hall changes a material after it is made. */
+  var stdCache = {};
   function std(color, rough, metal, extra) {
+    if (!extra) {
+      var cacheKey = color + "|" + rough + "|" + (metal || 0);
+      if (!stdCache[cacheKey]) stdCache[cacheKey] = std(color, rough, metal, {});
+      return stdCache[cacheKey];
+    }
     var o = { color: color, roughness: rough, metalness: metal || 0 };
     if (extra) for (var k in extra) o[k] = extra[k];
     return new THREE.MeshStandardMaterial(o);
@@ -5814,6 +5824,13 @@ function initHall() {
     if (keyMap[e.code]) { held[keyMap[e.code]] = true; e.preventDefault(); }
   });
   window.addEventListener("keyup", function (e) { if (keyMap[e.code]) held[keyMap[e.code]] = false; });
+  /* If the window loses focus while a key or pad button is held (switching
+     apps, a notification, the tab going to the background), the matching
+     keyup / pointerup never arrives and the visitor would keep walking on
+     their own. Let go of everything instead. */
+  function releaseHeld() { for (var k in held) held[k] = false; }
+  window.addEventListener("blur", releaseHeld);
+  document.addEventListener("visibilitychange", function () { if (document.hidden) releaseHeld(); });
 
 
   /* ---------- UI wiring ---------- */
@@ -6005,6 +6022,63 @@ function initHall() {
       showErr(err && err.message ? err.message : String(err));
     }
   }
+  /* ---------- merge static meshes ----------
+     The hall is built from ~800 small pieces (cushions, beads, ribs,
+     railing posts…), and drawing each one separately costs a draw call
+     per piece every frame, which is what makes phones run hot and slow.
+     Pieces that never move, never toggle and are not see-through are
+     baked into one mesh per material: the same triangles in the same
+     places with the same materials, so the hall looks exactly the same
+     but is drawn in far fewer calls. Each swaying lantern is baked on its
+     own, inside its group, so it still sways as one piece. Flames,
+     incense, the extra flowers, labels, smoke, dust and transparent
+     pieces are left as they are. */
+  function mergeStaticMeshes() {
+    var utils = THREE.BufferGeometryUtils;
+    if (!utils || !utils.mergeGeometries) return;
+    var keep = new Set([incenseSticks, extraFlowers].concat(lanterns, flames));
+    var rel = new THREE.Matrix4(), rootInv = new THREE.Matrix4();
+    scene.updateMatrixWorld(true);
+    function mergeUnder(root) {
+      rootInv.copy(root.matrixWorld).invert();
+      var groups = new Map();
+      root.traverse(function (o) {
+        if (o === root || !o.isMesh || o.isInstancedMesh || o.isSkinnedMesh) return;
+        for (var p = o; p && p !== root; p = p.parent) { if (keep.has(p) || !p.visible) return; }
+        var m = o.material, g = o.geometry;
+        if (Array.isArray(m) || m.transparent) return;
+        if (!g.index || !g.attributes.position || !g.attributes.normal || !g.attributes.uv) return;
+        var gk = m.uuid + "|" + o.castShadow + "|" + o.receiveShadow;
+        if (!groups.has(gk)) groups.set(gk, []);
+        groups.get(gk).push(o);
+      });
+      groups.forEach(function (list) {
+        if (list.length < 2) return;
+        var parts = list.map(function (o) {
+          var src = o.geometry, part = new THREE.BufferGeometry();
+          part.setAttribute("position", src.attributes.position.clone());
+          part.setAttribute("normal", src.attributes.normal.clone());
+          part.setAttribute("uv", src.attributes.uv.clone());
+          part.setIndex(src.index.clone());
+          part.applyMatrix4(rel.multiplyMatrices(rootInv, o.matrixWorld));
+          return part;
+        });
+        var merged = utils.mergeGeometries(parts, false);
+        parts.forEach(function (part) { part.dispose(); });
+        if (!merged) return; /* incompatible pieces: leave them as they were */
+        var bake = new THREE.Mesh(merged, list[0].material);
+        bake.castShadow = list[0].castShadow;
+        bake.receiveShadow = list[0].receiveShadow;
+        bake.matrixAutoUpdate = false;
+        root.add(bake);
+        list.forEach(function (o) { o.parent.remove(o); });
+      });
+    }
+    mergeUnder(scene);
+    lanterns.forEach(mergeUnder);
+  }
+  try { mergeStaticMeshes(); } catch (err) { /* the unmerged hall still works */ }
+
   applyCamera();
   renderer.shadowMap.needsUpdate = true;
   frame();
