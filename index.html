@@ -9264,6 +9264,41 @@ function initHall() {
   /* ---------- 浮島: small isles of jade float in the sky round the palace ----------
      Each carries a little round pavilion with a golden roof, and a thin
      fall of light streams from its rim down into the cloud sea. */
+  /* ---------- 遠方天宮: palaces far off on banks of cloud ----------
+     The heavenly city goes on beyond the garden. Seen through a long reach
+     of luminous haze they turn pale and soft, which is how distance reads in
+     a real photograph, and it gives the main hall a skyline to stand in front
+     of rather than an empty sky. */
+  (function () {
+    var farWall = std(0xfbf4e8, .5, 0, { emissive: new THREE.Color(0xfff1dc), emissiveIntensity: .45 });
+    var farCloud = std(0xffffff, 1, 0, { emissive: new THREE.Color(0xfff6ea), emissiveIntensity: .55 });
+    function tower(g, x, z, tiers, w) {
+      var y = 0;
+      for (var t = 0; t < tiers; t++) {
+        var tw = w * (1 - t * .12), th = 14 - t;
+        box(tw, th, tw, farWall, x, y + th / 2, z, g);
+        mesh(roofGeometry(tw * .5 + 5, tw * .5 + 5, 0, 5.5, 1.6), goldRoof, x, y + th, z, g);
+        y += th + 4.5;
+      }
+      ball(1.8, GOLD, x, y + 2, z, g, 1, 1.8, 1);
+    }
+    [[0, -820, 150, 2.6], [-560, -760, 90, 1.8], [600, -700, 110, 2.0], [-1250, 380, 120, 1.6], [1250, 520, 140, 1.7],
+     [-1180, 1080, 100, 1.4], [1150, 1200, 80, 1.3]].forEach(function (f) {
+      var g = new THREE.Group(); g.position.set(f[0], f[2], f[1]); g.scale.setScalar(f[3]);
+      g.rotation.y = Math.atan2(-f[0], 650 - f[1]);
+      lathe([[0, -60], [60, -48], [118, -24], [140, -6], [146, 0], [0, 0]], farCloud, g, 36);
+      box(150, 6, 96, farWall, 0, 3, 0, g);
+      box(84, 26, 46, farWall, 0, 19, -6, g);
+      mesh(roofGeometry(54, 34, 26, 20, 6), goldRoof, 0, 32, -6, g);
+      box(56, 18, 30, farWall, 0, 15, 34, g);
+      mesh(roofGeometry(36, 22, 16, 13, 4), goldRoof, 0, 24, 34, g);
+      tower(g, -62, 10, 5, 18); tower(g, 62, 10, 5, 18);
+      box(30, 14, 26, farWall, -96, 13, -16, g); mesh(roofGeometry(22, 19, 8, 10, 3), goldRoof, -96, 20, -16, g);
+      box(30, 14, 26, farWall, 96, 13, -16, g); mesh(roofGeometry(22, 19, 8, 10, 3), goldRoof, 96, 20, -16, g);
+      X.add(g);
+    });
+  })();
+
   var floatIsles = [];
   (function () {
     var isleJade = std(0xf3f6ee, .32, .05, { emissive: new THREE.Color(0xfff1dc), emissiveIntensity: .34 });
