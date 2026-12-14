@@ -8144,8 +8144,11 @@ function initHall() {
       "  float fres=.25+.75*pow(1.-max(dot(v,n),0.),3.);",
       "  vec3 r=reflect(-v,n);",
       "  vec3 skyc=mix(horizon, top, smoothstep(0.,.6,r.y));",
-      "  vec3 deep=vec3(.035,.075,.07)+horizon*.06;",
-      "  vec3 col=mix(deep, skyc, fres*.85);",
+      "  vec3 deep=mix(vec3(.30,.60,.56), vec3(.92,.76,.42), .32)*.62+horizon*.08;",
+      "  vec3 col=mix(deep, skyc, fres*.7);",
+      "  col+=vec3(1.,.86,.52)*pow(max(wv,0.),3.)*.07;",
+      "  vec2 sg=floor(p*1.6); float sh=fract(sin(dot(sg,vec2(12.9898,78.233)))*43758.5453);",
+      "  col+=vec3(1.,.92,.7)*step(.985,sh)*(.5+.5*sin(time*3.+sh*60.))*.5;",
       "  col+=sunColor*pow(max(dot(r,normalize(sunDir)),0.),180.)*1.6;",
       "  col+=vec3(.02,.03,.02)*wv;",
       "  gl_FragColor=vec4(col,1.);",
@@ -8638,14 +8641,14 @@ function initHall() {
       box(Math.max(.45, r[1] - r[0]), .4, Math.max(.45, r[3] - r[2]), marble, (r[0] + r[1]) / 2, 5.2, (r[2] + r[3]) / 2, g);
     });
     templeHall({ x: h.x, z: h.z, y: 2.8, w: 44, d: 28, h: 18, rot: h.rot, over: 8, rise: 16, plaque: h.plaque, wall: bayWhite, roofMat: goldRoof, lanterns: false, noBase: true });
-    /* the bridge from the east shore, red railings on white posts */
+    /* the bridge from the east shore: a span of light with golden railings */
     var len = bridge.x1 - bridge.x0, bgeo = new THREE.BoxGeometry(len, .8, 7), buv = bgeo.attributes.uv;
     for (var ui = 0; ui < buv.count; ui++) buv.setXY(ui, buv.getX(ui) * len / 6, buv.getY(ui) * 1.2);
     mesh(bgeo, plankMat, (bridge.x0 + bridge.x1) / 2, 1.6, bridge.z, X);
     for (var bx = bridge.x0 + 1; bx < bridge.x1; bx += 4.2) [-1, 1].forEach(function (s) {
-      cyl(.25, .28, 3.2, redPost, bx, 3.6, bridge.z + s * 3.3, X, 8);
-      box(4.2, .35, .35, redPost, bx + 2.1, 4.9, bridge.z + s * 3.3, X);
-      if (Math.round(bx) % 3 === 0) cyl(.4, .4, 3.4, WOOD_D, bx, -.3, bridge.z + s * 2.6, X, 6);
+      cyl(.25, .28, 3.2, GOLD_L, bx, 3.6, bridge.z + s * 3.3, X, 8);
+      box(4.2, .35, .35, GOLD_L, bx + 2.1, 4.9, bridge.z + s * 3.3, X);
+      if (Math.round(bx) % 3 === 0) cyl(.4, .4, 3.4, GOLD_L, bx, -.3, bridge.z + s * 2.6, X, 6);
     });
     /* lotus drifting across the lake */
     var pads2 = new THREE.InstancedMesh(pads.geometry, pads.material, 140), fl2 = new THREE.InstancedMesh(flowers.geometry, flowers.material, 40), pn = 0, fn = 0;
@@ -8930,6 +8933,7 @@ function initHall() {
   var motes = new THREE.Points(moteGeo, moteMat); motes.frustumCulled = false; motes.renderOrder = 5; X.add(motes);
   /* each frame: petals drift down and sideways, wrapping round the camera */
   function fairyStep(dt) {
+    if (cloudFloor && cloudFloor.map) { cloudFloor.map.offset.x = (cloudFloor.map.offset.x + dt * .0016) % 1; cloudFloor.map.offset.y = (cloudFloor.map.offset.y + dt * .0007) % 1; }
     var cx = camera.position.x, cz = camera.position.z, gy = camera.position.y - 15;
     petals.position.set(cx, 0, cz);
     for (var i = 0; i < PETALS; i++) {
@@ -8974,6 +8978,7 @@ function initHall() {
   };
   var clouds = new THREE.Points(cloudGeo, cloudMat); clouds.renderOrder = 2; clouds.frustumCulled = false; X.add(clouds);
 
+  var cloudFloor = null;
   /* ---------- 天宮: the garden becomes a celestial palace on the clouds ----------
      A half-material world: no earth and no stone. The ground is a sea of
      cloud, the paths are bands of light, foundations and stairs are white
@@ -8992,7 +8997,7 @@ function initHall() {
         }); });
       }
     });
-    var cloudFloor = std(0xffffff, 1, 0, { map: texRepeat(cloudFloorTex, 26, 26), emissive: new THREE.Color(0xfff2e2), emissiveMap: cloudFloorTex, emissiveIntensity: .42 });
+    cloudFloor = std(0xffffff, 1, 0, { map: texRepeat(cloudFloorTex, 26, 26), emissive: new THREE.Color(0xfff2e2), emissiveMap: cloudFloorTex, emissiveIntensity: .42 });
     ground.material = cloudFloor;
     var cloudHill = std(0xffffff, 1, 0, { map: texRepeat(cloudFloorTex.clone(), 5, 3), emissive: new THREE.Color(0xfff2e2), emissiveIntensity: .38 });
     cloudHill.map.needsUpdate = true; cloudHill.emissiveMap = cloudHill.map;
@@ -9253,6 +9258,13 @@ function initHall() {
     });
     terrace.material = std(0xffffff, .34, .04, { map: tt, emissive: new THREE.Color(0xfff2de), emissiveMap: tt, emissiveIntensity: .3 });
   })();
+
+  /* 光橋: the boardwalk, the deck and the lake bridge are spans of light like the paths */
+  plankMat.map = null; plankMat.emissiveMap = null; plankMat.color.set(0xfff6e2);
+  plankMat.emissive = new THREE.Color(0xffd98e); plankMat.emissiveIntensity = .85;
+  plankMat.transparent = true; plankMat.opacity = .9; plankMat.needsUpdate = true;
+  bambooRail.color.set(0xe6c07a); bambooRail.metalness = .4; bambooRail.roughness = .35;
+  bambooRail.emissive = new THREE.Color(0xffe0a8); bambooRail.emissiveIntensity = .3; bambooRail.needsUpdate = true;
 
   /* nothing outside casts into the hall's baked shadow map */
   X.traverse(function (o) { if (o.isMesh) { o.castShadow = false; o.receiveShadow = false; } });
