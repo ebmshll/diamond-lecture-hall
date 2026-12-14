@@ -132,7 +132,7 @@
   #playerToggle svg, #ytLink svg { width: 18px; height: 18px; transition: transform .4s var(--ease); }
   #track { margin-top: 9px; justify-content: space-between; gap: 9px; }
   #playerFrame { flex: 1; min-width: 0; }
-  #npTitle { font-size: clamp(16px,1.22vw,19px); font-weight: 600; letter-spacing: .09em; white-space: nowrap; }
+  #npTitle { font-size: clamp(16px,1.22vw,19px); font-weight: 600; letter-spacing: .09em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   #times { gap: 10px; margin-top: 7px; }
   #npTime { font: 12px/1.25 "Segoe UI",sans-serif; font-variant-numeric: tabular-nums; color: #e0c8a3; white-space: nowrap; }
   #npBar { flex: 1; background: #f3ca8333; height: 3px; border-radius: 4px; }
@@ -142,6 +142,10 @@
   #soundBtn[aria-pressed=true] { background: #efd29a; color: #331d10; }
   #player.collapsed { display: flex; width: auto; border-radius: 40px; padding: 7px 8px 7px 16px; align-items: center; gap: 14px; }
   .collapsed #playerFrame, .collapsed #ytLink, .collapsed #epBadge { display: none; }
+  #ytWrap { display: none; position: relative; width: 100%; aspect-ratio: 16 / 9; min-height: 160px; margin-top: 10px; border-radius: 12px; overflow: hidden; background: #000; }
+  #ytWrap iframe, #ytHost { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+  #player.video #ytWrap { display: block; }
+  #player.collapsed #ytWrap { display: none; }
   .collapsed #track { margin: 0; }
   .collapsed #playerToggle { margin-left: 3px; }
   .collapsed #playerToggle svg { transform: rotate(180deg); }
@@ -415,6 +419,7 @@
   </section>
   <section class="popover glass" id="audioMenu" aria-label="聽經設定" hidden>
     <div class="popTitle">聽經設定<button type="button" class="closePanel" aria-label="關閉聽經設定">×</button></div>
+    <label>講堂<select id="hallPick" aria-label="前往講堂"></select></label>
     <label>講經集數<select id="playlist" aria-label="講經集數"><option value="clock">同步聽經</option></select></label>
     <label>音量<input type="range" min="0" max="100" value="100" id="volume" aria-label="音量"/><output id="level" for="volume">100%</output></label>
     <label>定時靜音<select id="sleepTimer" aria-label="定時靜音"><option value="0">關閉</option><option value="15">15 分鐘後</option><option value="30">30 分鐘後</option><option value="60">60 分鐘後</option><option value="90">90 分鐘後</option></select></label>
@@ -491,6 +496,7 @@
         </svg>
       </button>
     </div>
+    <div id="ytWrap"><div id="ytHost"></div></div>
     <audio id="hallAudio" preload="auto" autoplay muted playsinline></audio>
     <div id="playerStatus" role="status" aria-live="polite">載入中…</div>
   </section>
@@ -5620,9 +5626,28 @@ function initHall() {
     g.textAlign="center";g.textBaseline="middle";g.font="bold 223px "+calligraphy;
     g.shadowColor="#050100";g.shadowBlur=12;g.shadowOffsetY=7;
     g.fillStyle=gradient(g,0,46,0,274,["#ffe2a0","#e3ab5a","#ffe29d"]);
-    Array.from("金剛講堂").forEach(function(ch,i){g.fillText(ch,w/2+(i-1.5)*254,h*.528);});
+    drawPlaqueText(g,w,h,"金剛講堂");
     grain(g,w,h,13);
   });
+  /* plaque calligraphy: four characters keep the original spacing, a
+     longer hall name is set smaller so it still fills the board */
+  function drawPlaqueText(g,w,h,text){
+    var chars=Array.from(text), n=chars.length, step=n<=4?254:Math.min(254,(w-140)/n), size=n<=4?223:Math.min(223,step*.9);
+    g.font="bold "+Math.round(size)+"px "+calligraphy;
+    chars.forEach(function(ch,i){g.fillText(ch,w/2+(i-(n-1)/2)*step,h*.528);});
+  }
+  function setPlaque(text){
+    var c=nameTex.image,g=c.getContext("2d");
+    g.save(); g.fillStyle=gradient(g,0,0,0,c.height,["#402312","#140c09","#20110b"]);
+    g.fillRect(30,30,c.width-60,c.height-60);
+    g.fillStyle="#5f3515";g.strokeStyle="#d29853";g.lineWidth=3;
+    if(Array.from(text).length<=4)[117,c.width-117].forEach(function(x){rosette(g,x,c.height/2,71,10);});
+    g.textAlign="center";g.textBaseline="middle";
+    g.shadowColor="#050100";g.shadowBlur=12;g.shadowOffsetY=7;
+    g.fillStyle=gradient(g,0,46,0,274,["#ffe2a0","#e3ab5a","#ffe29d"]);
+    drawPlaqueText(g,c.width,c.height,text); g.restore();
+    nameTex.needsUpdate=true;
+  }
   box(34,8,1.65,ebony,0,60.35,-56.65);
   box(33.4,7.6,1.8,brass,0,60.35,-56.57);
   panel(33,7.3,painted(nameTex),0,60.35,-55.63);
@@ -6275,16 +6300,19 @@ function initHall() {
   box(11, 2.6, .3, LACQ, 0, deskTop - 1.5, deskZ + 1.55);
   panel(10.4, 2, carving, 0, deskTop - 1.5, deskZ + 1.72);
   [-1, 1].forEach(function (s) { box(.6, 3.2, 3.2, WOOD_D, s * 5.3, dais.h + 1.6, deskZ); });
-  var sutraTex = canvasTex(512, 320, function (g, w, h) {
+  function drawSutraPage(g, w, h, text) {
     g.fillStyle = "#efe3c4"; g.fillRect(0, 0, w, h);
     g.fillStyle = "#d8c9a4"; g.fillRect(w / 2 - 3, 0, 6, h);
     g.fillStyle = "#3a2410"; g.font = "600 25px " + SERIF; g.textAlign = "center";
-    var text = "如是我聞一時佛在舍衛國祇樹給孤獨園與大比丘眾千二百五十人俱爾時世尊食時著衣持缽入舍衛大城乞食";
+    var chars = Array.from(text);
     for (var i = 0; i < 16; i++) for (var j = 0; j < 9; j++) {
       var col = i < 8 ? i : i + .6;
-      g.fillText(text[(i * 9 + j) % text.length], w - 28 - col * 29.5, 36 + j * 32);
+      g.fillText(chars[(i * 9 + j) % chars.length], w - 28 - col * 29.5, 36 + j * 32);
     }
-  });
+  }
+  var DIAMOND_OPENING = "如是我聞一時佛在舍衛國祇樹給孤獨園與大比丘眾千二百五十人俱爾時世尊食時著衣持缽入舍衛大城乞食";
+  var sutraTex = canvasTex(512, 320, function (g, w, h) { drawSutraPage(g, w, h, DIAMOND_OPENING); });
+  function setSutraPage(text) { drawSutraPage(sutraTex.image.getContext("2d"), 512, 320, text); sutraTex.needsUpdate = true; }
   var sutra = panel(4.6, 2.9, std(0xffffff, .9, 0, { map: sutraTex }), 0, deskTop + .22, deskZ - .3);
   sutra.rotation.x = -Math.PI / 2 + .08; sutra.rotation.z = Math.PI;
   box(4.9, .16, 3.1, LACQ, 0, deskTop + .2, deskZ - .3);
@@ -6975,7 +7003,7 @@ function initHall() {
     camera.lookAt(lookPoint(view, effectivePitch(view)));
   }
   function setMode(next) {
-    if (zone === "outside" && next !== "walk") enterZone("inside");
+    if (zone === "outside" && next !== "walk") enterHall(currentHallId);
     if (next === mode && !camAnim) return;
     stopBows();
     releaseHeld();
@@ -7058,8 +7086,9 @@ function initHall() {
     if (dir === "left") walk.pos.addScaledVector(right, -amount);
     if (zone === "outside") {
       /* back through the open doors into the hall */
-      if (walk.pos.z < gardenBounds.minZ && Math.abs(walk.pos.x) < 9) { enterZone("inside"); return; }
+      if (walk.pos.z < gardenBounds.minZ && Math.abs(walk.pos.x) < 9) { enterHall("jingang"); return; }
       gardenMove(walk.pos, moveFrom);
+      if (dir === "fwd") { var atDoor = hallAtDoor(walk.pos.x, walk.pos.z); if (atDoor) enterHall(atDoor.id); }
       return;
     }
     /* out through the front doors into the garden */
@@ -7645,6 +7674,7 @@ function initHall() {
   bayTex.wrapS = THREE.RepeatWrapping;
   var bayMat = std(0xffffff, .82, 0, { map: bayTex, emissive: 0xffb36a, emissiveMap: bayTex, emissiveIntensity: .16 });
   var redPost = std(0x7a1c12, .55, .08);
+  var doorMat = std(0xffffff, .72, .05, { map: doorTex });
   /* a hall seen from outside, front facing +z in its own frame */
   function templeHall(o) {
     var g = new THREE.Group(); g.position.set(o.x, 0, o.z); g.rotation.y = o.rot || 0; X.add(g);
@@ -7666,6 +7696,25 @@ function initHall() {
     [-1, 1].forEach(function (s) { cyl(.95, 1.05, H, redPost, s * hw, H / 2 + .7, -hd, g, 14); });
     box(o.w + 2.4, 2, 1.6, redPost, 0, H + .2, hd + 1.2, g);
     panel(o.w, 1.6, bandMat, 0, H + .2, hd + 2.05, g);
+    if (o.plaque) {
+      var leaves = panel(13, 19, doorMat, 0, 10.2, hd + .14, g);
+      box(15.2, 1.4, 1, WOOD_D, 0, 20.3, hd + .4, g);
+      [-1, 1].forEach(function (s) { box(1.1, 20, 1, WOOD_D, s * 7.1, 10.4, hd + .4, g); });
+      var signTex = canvasTex(1024, 256, function (c, w, h) {
+        c.fillStyle = gradient(c, 0, 0, 0, h, ["#402312", "#140c09", "#20110b"]); c.fillRect(0, 0, w, h);
+        c.strokeStyle = "#d29853"; c.lineWidth = 6; c.strokeRect(8, 8, w - 16, h - 16);
+        c.textAlign = "center"; c.textBaseline = "middle";
+        c.shadowColor = "#050100"; c.shadowBlur = 10; c.shadowOffsetY = 5;
+        c.fillStyle = gradient(c, 0, 30, 0, 226, ["#ffe2a0", "#e3ab5a", "#ffe29d"]);
+        var chars = Array.from(o.plaque), step = Math.min(170, (w - 120) / chars.length), size = Math.min(160, step * .92);
+        c.font = "bold " + Math.round(size) + "px " + calligraphy;
+        chars.forEach(function (ch, i) { c.fillText(ch, w / 2 + (i - (chars.length - 1) / 2) * step, h * .53); });
+      });
+      box(o.w * .42 + 1, o.w * .105 + 1, .6, ebony, 0, H - 3.2, hd + 1.7, g);
+      panel(o.w * .42, o.w * .105, painted(signTex), 0, H - 3.2, hd + 2.05, g);
+      gardenLantern(o.x + Math.sin(o.rot) * (hd + 9) + Math.cos(o.rot) * 11, o.z + Math.cos(o.rot) * (hd + 9) - Math.sin(o.rot) * 11);
+      gardenLantern(o.x + Math.sin(o.rot) * (hd + 9) - Math.cos(o.rot) * 11, o.z + Math.cos(o.rot) * (hd + 9) + Math.sin(o.rot) * 11);
+    }
     box(o.w + 4, 1.2, o.d + 4, WOOD_D, 0, H + 1.6, 0, g);
     roof(hw + o.over, hd + o.over, Math.max(0, hw - hd) + o.w * .12, o.rise, H + 1.4, g);
     return g;
@@ -7780,8 +7829,27 @@ function initHall() {
   }
   X.add(hydrangea); X.add(hydLeaf);
 
-  /* a smaller hall half hidden among the bamboo, back left */
-  templeHall({ x: -122, z: 296, w: 50, d: 30, h: 22, rot: .62, over: 8, rise: 18 });
+  /* --- the seven sutra halls around the garden (太上仙境 竹林精舍) ---
+     Each has its own plaque and doors. Walking up to its doors enters
+     it: the hall inside is the same lecture hall, re-titled for that
+     sutra, with its own text on the lecture desk and its own recording. */
+  var SUTRA_HALLS = [
+    { id: "jingang", plaque: "金剛講堂", title: "大乘金剛般若波羅蜜經", opening: DIAMOND_OPENING, playlist: "PLNIPLFJCMK_6jNN37oTqhnbUl8amGD9JZ" },
+    { id: "amituo", playlist: "PLNIPLFJCMK_5Xud7ZoIPt51tISaYK0BLn", episodes: 79, plaque: "阿彌陀經講堂", title: "佛說阿彌陀經 · 阿彌陀經要解", x: -168, z: 132, rot: Math.PI / 2,
+      opening: "如是我聞一時佛在舍衛國祇樹給孤獨園與大比丘僧千二百五十人俱皆是大阿羅漢眾所知識" },
+    { id: "wuliangshou", playlist: "PLNIPLFJCMK_55PUtvBeMFjxPJHxVNPaRp", episodes: 241, plaque: "無量壽經講堂", title: "佛說無量壽經 · 講記", x: -168, z: 222, rot: Math.PI / 2,
+      opening: "如是我聞一時佛在王舍城耆闍崛山中與大比丘眾萬二千人俱一切大聖神通已達" },
+    { id: "linzhong", playlist: "PLNIPLFJCMK_5yGX_3cr6dwC9uMIOp4VYZ", episodes: 36, plaque: "臨終須知講堂", title: "人生最大的一件事 · 臨終須知", x: -168, z: 312, rot: Math.PI / 2,
+      opening: "南無阿彌陀佛南無阿彌陀佛南無阿彌陀佛" },
+    { id: "shishan", playlist: "PLNIPLFJCMK_506uZK1z9tNtWoDhkiE1G1", episodes: 42, plaque: "十善業道講堂", title: "佛說十善業道經", x: -78, z: 392, rot: Math.PI,
+      opening: "如是我聞一時佛在娑竭羅龍宮與八千大比丘眾三萬二千菩薩摩訶薩俱" },
+    { id: "liuhe", playlist: "PLNIPLFJCMK_6BLeJv89QryJqS1GpOElFN", episodes: 10, plaque: "六和敬講堂", title: "生命成功的關鍵 · 六和敬", x: 20, z: 392, rot: Math.PI,
+      opening: "身和同住口和無諍意和同悅戒和同修見和同解利和同均" },
+    { id: "dizang", playlist: "PLNIPLFJCMK_7nIpNG-dLXq3nqjhh3nDo0", episodes: 149, plaque: "地藏經講堂", title: "地藏菩薩本願經 · 講記", x: 180, z: 262, rot: -Math.PI / 2,
+      opening: "如是我聞一時佛在忉利天為母說法" },
+    { id: "bazheng", playlist: "PLNIPLFJCMK_5VtErLxp5JzJo2ilOOtrsF", episodes: 18, plaque: "八正道講堂", title: "致勝之路 · 八正道", x: 180, z: 118, rot: -Math.PI / 2,
+      opening: "正見正思惟正語正業正命正精進正念正定" }
+  ];
 
   /* --- lotus pond with a zigzag boardwalk, a deck and a waterfall --- */
   var pond = { x: -38, z: 188, rx: 60, rz: 46 };
@@ -8041,13 +8109,45 @@ function initHall() {
   }
   gardenLantern(-24, 118); gardenLantern(24, 118); gardenLantern(-60, 128); gardenLantern(60, 128);
   gardenLantern(66, 150); gardenLantern(66, 206);
+  SUTRA_HALLS.forEach(function (h) {
+    if (h.id === "jingang") return;
+    h.w = 50; h.d = 30;
+    templeHall({ x: h.x, z: h.z, w: h.w, d: h.d, h: 23, rot: h.rot, over: 8, rise: 19, plaque: h.plaque });
+    /* the door point, a few steps in front of the doors, and the way out */
+    h.out = { x: Math.sin(h.rot), z: Math.cos(h.rot) };
+    h.door = { x: h.x + h.out.x * (h.d / 2 + 3), z: h.z + h.out.z * (h.d / 2 + 3) };
+  });
+  /* paved lanes from the terrace to each row of halls */
+  function lane(x0, z0, x1, z1, wdt) {
+    var len = Math.hypot(x1 - x0, z1 - z0);
+    var m = tiledPanel(wdt, len, pave, 12, (x0 + x1) / 2, .07, (z0 + z1) / 2, X);
+    m.rotation.order = "YXZ"; m.rotation.y = Math.atan2(x1 - x0, z1 - z0); m.rotation.x = -Math.PI / 2;
+  }
+  lane(-96, 122, -146, 122, 9); lane(-146, 116, -146, 330, 9);
+  lane(-146, 352, 150, 352, 9); lane(150, 352, 150, 100, 9); lane(98, 122, 150, 122, 9);
+  /* low mist drifting between the halls: the 太上仙境 feel */
+  var mistPts = [];
+  for (var mi = 0; mi < 150; mi++) {
+    var mx = -230 + Math.random() * 470, mz = 95 + Math.random() * 420;
+    if (Math.abs(mx) < 70 && mz < 140) continue;
+    mistPts.push(mx, 2 + Math.random() * 7, mz);
+  }
+  var mistGeo = new THREE.BufferGeometry();
+  mistGeo.setAttribute("position", new THREE.Float32BufferAttribute(mistPts, 3));
+  var mistMat = new THREE.PointsMaterial({ map: smokeTex, size: 70, color: 0xe9eef0, transparent: true, opacity: .16, depthWrite: false, fog: true });
+  mistMat.onBeforeCompile = function (shader) {
+    shader.uniforms.time = gardenTime;
+    shader.vertexShader = "uniform float time;\n" + shader.vertexShader.replace("#include <begin_vertex>",
+      "#include <begin_vertex>\n transformed.x += sin(time * .035 + position.z * .021) * 14.0;\n transformed.z += cos(time * .028 + position.x * .017) * 9.0;\n transformed.y += sin(time * .05 + position.x * .03) * 1.2;");
+  };
+  var mist = new THREE.Points(mistGeo, mistMat); mist.renderOrder = 3; X.add(mist);
   var glowGeo = new THREE.BufferGeometry();
   glowGeo.setAttribute("position", new THREE.Float32BufferAttribute(glowSpots, 3));
   var glowMat = new THREE.PointsMaterial({ map: fireTex, size: 11, color: 0xffb35a, transparent: true, opacity: .6, depthWrite: false, blending: THREE.AdditiveBlending });
   X.add(new THREE.Points(glowGeo, glowMat));
 
   /* --- the hill with its pavilion and stone stairs --- */
-  var hill = { x: 58, z: 334, r: 92 };
+  var hill = { x: 150, z: 452, r: 92 };
   var hillTex = texRepeat(grassTex.clone(), 16, 5); hillTex.needsUpdate = true;
   var mound = lathe([[92, -.2], [78, 7], [60, 19], [42, 33], [26, 41.5], [14, 44], [0, 44]], std(0xffffff, .97, 0, { map: hillTex }), X, 40);
   mound.position.set(hill.x, 0, hill.z);
@@ -8098,8 +8198,8 @@ function initHall() {
   function grove(x0, x1, z0, z1, n) {
     for (var i = 0; i < n; i++) culmPlaces.push([rnd(x0, x1), rnd(z0, z1)]);
   }
-  grove(-175, -120, 70, 340, 190); grove(122, 185, 60, 250, 150); grove(-170, 30, 330, 400, 140);
-  grove(88, 150, -70, 100, 80); grove(-150, -88, -70, 100, 80); grove(110, 180, 260, 400, 70);
+  grove(-262, -200, 60, 440, 220); grove(206, 268, 40, 330, 190); grove(-210, 60, 418, 490, 200);
+  grove(88, 150, -70, 100, 80); grove(-150, -88, -70, 100, 80); grove(-128, -110, 250, 330, 40); grove(78, 128, 230, 330, 70);
   var culms = new THREE.InstancedMesh(culmGeo, std(0xffffff, .55, 0, { map: culmTex }), culmPlaces.length);
   var leaves = new THREE.InstancedMesh(leafGeo, leafMat, culmPlaces.length * 5), leafN = 0;
   culmPlaces.forEach(function (c, i) {
@@ -8120,10 +8220,12 @@ function initHall() {
   X.traverse(function (o) { if (o.isMesh) { o.castShadow = false; o.receiveShadow = false; } });
 
   /* --- walking in the garden --- */
-  var gardenBounds = { minX: -112, maxX: 116, minZ: hall.frontZ + 3.2, maxZ: 330 };
+  var gardenBounds = { minX: -152, maxX: 166, minZ: hall.frontZ + 3.2, maxZ: 545 };
   var gardenBlocks = [
     { minX: 68, maxX: 118, minZ: 143, maxZ: 209 },          /* library and hydrangeas */
-    { minX: -140, maxX: -96, minZ: 196, maxZ: 232 }          /* waterfall cliff */
+    { minX: -124, maxX: -96, minZ: 196, maxZ: 232 },         /* waterfall cliff */
+    { minX: -132, maxX: -106, minZ: 248, maxZ: 332 },        /* bamboo by the west lane */
+    { minX: 76, maxX: 130, minZ: 228, maxZ: 332 }            /* bamboo by the library */
   ];
   var gardenPosts = porchCols.concat([[-82, 118, 4.5], [84, 116, 4.5], [-4, 222, 4], [-112, 160, 5],
     [-24, 118, 2], [24, 118, 2], [-60, 128, 2], [60, 128, 2], [66, 150, 2], [66, 206, 2]]);
@@ -8156,7 +8258,12 @@ function initHall() {
   function gardenBlocked(x, z) {
     if (inPond(x, z, -.04) && !onBoardwalk(x, z)) return true;
     if (Math.hypot(x - hill.x, z - hill.z) < hill.r - 2 && !onStair(x, z)) return true;
-    if (z > 270 && Math.hypot(x - hill.x, z - hill.z) >= hill.r - 2) return true;
+    if (z > 376 && Math.hypot(x - hill.x, z - hill.z) >= hill.r - 2) return true;
+    for (var k = 1; k < SUTRA_HALLS.length; k++) {
+      var sh = SUTRA_HALLS[k], dx = x - sh.x, dz = z - sh.z;
+      var lx = dx * Math.cos(sh.rot) - dz * Math.sin(sh.rot), lz = dx * Math.sin(sh.rot) + dz * Math.cos(sh.rot);
+      if (Math.abs(lx) < sh.w / 2 + 4 && Math.abs(lz) < sh.d / 2 + 3.4) return true;
+    }
     for (var i = 0; i < gardenBlocks.length; i++) {
       var b = gardenBlocks[i];
       if (x > b.minX && x < b.maxX && z > b.minZ && z < b.maxZ) return true;
@@ -8182,7 +8289,14 @@ function initHall() {
     var outside = next === "outside";
     exterior.visible = outside; interior.visible = true;
     scene.fog = outside ? gardenFog : hallFog;
-    if (outside) { walk.pos.set(THREE.MathUtils.clamp(walk.pos.x, -7, 7), 15.3, hall.frontZ + 9); walk.yaw = Math.PI; walk.pitch = .02; }
+    var from = hallById(currentHallId);
+    if (outside && from.door) {
+      walk.pos.set(from.door.x + from.out.x * 7, 15.3, from.door.z + from.out.z * 7);
+      walk.yaw = Math.atan2(-from.out.x, -from.out.z); walk.pitch = .02;
+      /* the doors of the main hall look in on its own plaque and sutra */
+      setPlaque("金剛講堂"); setSutraPage(DIAMOND_OPENING);
+    }
+    else if (outside) { walk.pos.set(THREE.MathUtils.clamp(walk.pos.x, -7, 7), 15.3, hall.frontZ + 9); walk.yaw = Math.PI; walk.pitch = .02; }
     else { walk.pos.set(THREE.MathUtils.clamp(walk.pos.x, -7, 7), 10.5, hall.frontZ - 7); walk.yaw = 0; walk.pitch = .08; }
     lastHour = -1; nextLighting = 0;
     gardenBtn.setAttribute("aria-pressed", String(outside));
@@ -8196,7 +8310,33 @@ function initHall() {
       }); });
     }
     if (mode === "walk") { camAnim = null; applyCamera(); }
-    say(outside ? "步出殿外 · 竹林蓮池" : "回到殿內");
+    say(outside ? "步出殿外 · 竹林蓮池" : "進入" + hallById(currentHallId).plaque);
+  }
+  /* --- moving between the halls --- */
+  var currentHallId = "jingang";
+  function hallById(id) { for (var i = 0; i < SUTRA_HALLS.length; i++) if (SUTRA_HALLS[i].id === id) return SUTRA_HALLS[i]; return SUTRA_HALLS[0]; }
+  var hallPick = document.getElementById("hallPick");
+  if (hallPick) {
+    SUTRA_HALLS.forEach(function (h) { var o = document.createElement("option"); o.value = h.id; o.textContent = h.plaque + "．" + h.title; hallPick.appendChild(o); });
+    hallPick.addEventListener("change", function () { enterHall(hallPick.value); });
+  }
+  function enterHall(id) {
+    var h = hallById(id);
+    currentHallId = h.id;
+    if (hallPick) hallPick.value = h.id;
+    setPlaque(h.plaque); setSutraPage(h.opening);
+    if (window.__setHallAudio) window.__setHallAudio(h);
+    if (zone === "inside") say("來到" + h.plaque);
+    else enterZone("inside");
+  }
+  /* standing at a garden hall's doors takes you in */
+  function hallAtDoor(x, z) {
+    for (var k = 1; k < SUTRA_HALLS.length; k++) {
+      var sh = SUTRA_HALLS[k], dx = x - sh.x, dz = z - sh.z;
+      var lx = dx * Math.cos(sh.rot) - dz * Math.sin(sh.rot), lz = dx * Math.sin(sh.rot) + dz * Math.cos(sh.rot);
+      if (Math.abs(lx) < 7.5 && lz > 0 && lz < sh.d / 2 + 6.5) return sh;
+    }
+    return null;
   }
   gardenBtn.addEventListener("click", function () {
     closePanel();
@@ -8208,7 +8348,7 @@ function initHall() {
         document.getElementById("sitBtn").setAttribute("aria-pressed", "false");
         document.getElementById("moveWrap").classList.remove("frontMode"); }
       enterZone("outside");
-    } else enterZone("inside");
+    } else enterHall(currentHallId);
   });
   /* sky colours through the day: hour, zenith, horizon, sun, stars */
   var skyPresets = [
@@ -8363,6 +8503,11 @@ setTimeout(initHall, 30);
   var preloadedFor = -1;
   var preloadAudio = null;
   var lastShownSecond = -1;
+  /* the other lecture halls: while one of them is entered, the Diamond
+     Sutra player stands aside and that hall's own recording is shown */
+  var awayHall = null;
+  var CHANNEL_URL = "https://www.youtube.com/@%E6%B8%85%E6%B7%A8%E5%A6%99%E6%B3%95%E7%AB%B9%E6%9E%97%E7%B2%BE%E8%88%8D";
+  var npTitle = document.getElementById("npTitle");
 
   var manual=false;
   var playlist=document.getElementById("playlist");
@@ -8381,6 +8526,7 @@ setTimeout(initHall, 30);
   });
   volume.addEventListener("input",function(){
     audio.volume=Number(volume.value)/100;
+    if(ytReady) ytPlayer.setVolume(Number(volume.value));
     document.getElementById("level").textContent=volume.value+"%";
     if(!soundOn && Number(volume.value)>0) activateSound();
     if(Number(volume.value)===0 && soundOn) soundBtn.click();
@@ -8473,8 +8619,88 @@ setTimeout(initHall, 30);
   function setStatus(text) {
     if (!statusEl) return;
     statusEl.textContent = text;
-    statusEl.classList.toggle("error", !!audio.error && text.indexOf("失敗") >= 0);
+    statusEl.classList.toggle("error", (awayHall ? text.indexOf("無法") >= 0 : !!audio.error && text.indexOf("失敗") >= 0));
   }
+
+  /* The other halls play their own lecture series from the monastery's
+     YouTube playlists, in a small video window inside the player (that
+     is YouTube's own player, shown as YouTube asks). Like the Diamond
+     Sutra hall, every visitor hears the same lecture on the same day:
+     day N since 2026-01-01 plays lecture N of the series, looping. */
+  var ytPlayer = null, ytReady = false, ytQueue = null, ytList = null, ytStarted = 0;
+  function todaysLecture(count) {
+    var days = Math.floor((Date.now() - ANCHOR_MS) / 86400000);
+    return ((days % count) + count) % count;
+  }
+  function loadYouTubeApi(cb) {
+    if (window.YT && window.YT.Player) { cb(); return; }
+    if (ytQueue) { ytQueue.push(cb); return; }
+    ytQueue = [cb];
+    var before = window.onYouTubeIframeAPIReady;
+    window.onYouTubeIframeAPIReady = function () {
+      if (before) before();
+      var q = ytQueue || []; ytQueue = null;
+      q.forEach(function (f) { f(); });
+    };
+    var tag = document.createElement("script");
+    tag.src = "https://www.youtube.com/iframe_api";
+    tag.async = true;
+    tag.onerror = function () { ytQueue = null; ytFailed(); };
+    document.head.appendChild(tag);
+  }
+  function ytFailed() {
+    if (awayHall) setStatus("這裡無法播放影片 · 請點右上箭頭在 YouTube 聆聽");
+  }
+  function hallVideo() {
+    if (!awayHall || !ytReady) return;
+    var hall = awayHall;
+    if (ytList !== hall.playlist) {
+      ytList = hall.playlist;
+      var opts = { list: hall.playlist, listType: "playlist", index: todaysLecture(hall.episodes || 1) };
+      if (soundOn) ytPlayer.loadPlaylist(opts); else ytPlayer.cuePlaylist(opts);
+      ytPlayer.setLoop(true);
+      ytStarted = Date.now();
+    } else if (soundOn) ytPlayer.playVideo();
+    if (soundOn) ytPlayer.unMute(); else ytPlayer.mute();
+    ytPlayer.setVolume(Number(volume.value));
+  }
+  function showHallVideo(hall) {
+    document.getElementById("player").classList.add("video");
+    if (badge) badge.textContent = "第 " + (todaysLecture(hall.episodes || 1) + 1) + " 講";
+    setStatus("講經影片載入中…");
+    loadYouTubeApi(function () {
+      if (!awayHall) return;
+      if (ytPlayer) { hallVideo(); return; }
+      ytPlayer = new YT.Player("ytHost", {
+        width: "100%", height: "100%",
+        playerVars: { playsinline: 1, rel: 0, modestbranding: 1 },
+        events: {
+          onReady: function (e) { ytPlayer = e.target; ytReady = true; hallVideo(); },
+          onStateChange: ytState,
+          onError: function () { ytFailed(); }
+        }
+      });
+    });
+  }
+  function ytState(e) {
+    if (!awayHall) return;
+    var st = e.data;
+    var i = ytPlayer.getPlaylistIndex ? ytPlayer.getPlaylistIndex() : -1;
+    if (i >= 0 && badge) badge.textContent = "第 " + (i + 1) + " 講";
+    if (ytLink && ytPlayer.getVideoUrl) ytLink.href = ytPlayer.getVideoUrl() || ytLink.href;
+    if (st === 1) setStatus(soundOn ? "正在講經" : "靜音播放中 · 點一下畫面出聲");
+    else if (st === 3) setStatus("緩衝中…");
+    else if (st === 2) setStatus("已暫停");
+    else if (st === 5 || st === -1) setStatus(soundOn ? "講經影片已備好" : "點「靜心聽經」開始聆聽");
+  }
+  setInterval(function () {
+    if (!awayHall || !ytReady || !ytPlayer.getCurrentTime) return;
+    var cur = ytPlayer.getCurrentTime() || 0, dur = ytPlayer.getDuration() || 0;
+    if (npTime) npTime.textContent = fmtTime(cur) + " / " + (dur ? fmtTime(dur) : "--:--");
+    if (npFill) npFill.style.width = dur ? Math.min(100, cur / dur * 100) + "%" : "0%";
+    /* a player that never starts (blocked embeds) gets the YouTube link */
+    if (soundOn && ytStarted && Date.now() - ytStarted > 15000 && cur === 0 && ytPlayer.getPlayerState() !== 1) { ytStarted = 0; ytFailed(); }
+  }, 1000);
   function showEpisode(index) {
     if (badge) badge.textContent = "第 " + (index + 1) + " 集";
     playlist.value = manual ? String(index) : "clock";
@@ -8483,7 +8709,7 @@ setTimeout(initHall, 30);
   /* the fallback link always lands on the episode and second the clock
      says is playing, so it stays a real alternative */
   function updateYtLink() {
-    if (!ytLink) return;
+    if (!ytLink || awayHall) return;
     var at = manual ? {index:currentIndex, startSeconds:Math.floor(pendingSeek ? currentSeg*SEG_SECONDS+pendingSeek.seconds : episodeTime())} : clockPosition();
     ytLink.href = "https://www.youtube.com/watch?v=" + VIDEO_IDS[at.index] +
       "&list=" + PLAYLIST_ID + "&t=" + at.startSeconds + "s";
@@ -8495,7 +8721,7 @@ setTimeout(initHall, 30);
     soundBtn.setAttribute("aria-label", soundBtn.title);
   }
   function statusFromAudio() {
-    if (!audio) return;
+    if (!audio || awayHall) return;
     if (audio.error) { setStatus("音檔載入失敗，請檢查音檔或點右上箭頭在 YouTube 開啟"); return; }
     if (audio.paused) {
       setStatus(soundOn ? "緩衝中 · 即將繼續播放" : "等待播放 · 點一下畫面出聲");
@@ -8506,12 +8732,12 @@ setTimeout(initHall, 30);
     }
   }
   function playAttempt() {
-    if (!audio) return;
+    if (!audio || awayHall) return;
     var p = audio.play();
     if (p && p.catch) p.catch(function () { statusFromAudio(); });
   }
   function updateProgress() {
-    if (!audio || currentIndex < 0) return;
+    if (!audio || currentIndex < 0 || awayHall) return;
     var dur = DURATIONS[currentIndex] || 0;
     var cur = episodeTime();
     showCaption();
@@ -8560,6 +8786,7 @@ setTimeout(initHall, 30);
     }
   }
   function loadAtClock() {
+    if (awayHall) return;
     var at = clockPosition();
     /* if a segment ended a hair before the clock rolls over, move on
        to the next segment/episode instead of replaying its tail */
@@ -8638,6 +8865,7 @@ setTimeout(initHall, 30);
   function activateSound() {
     if (!audio || soundOn) return;
     soundOn = true;
+    if (awayHall) { refreshSoundUI(); removeGestureListeners(); if (ytReady) { ytPlayer.unMute(); ytPlayer.playVideo(); } return; }
     audio.muted = false;
     audio.volume = 1;
     playAttempt(); /* sound first: a tap must never leave it paused */
@@ -8675,6 +8903,7 @@ setTimeout(initHall, 30);
     /* pressing again mutes the hall without stopping the lecture */
     soundOn = false;
     if (audio) audio.muted = true;
+    if (awayHall && ytReady) ytPlayer.mute();
     refreshSoundUI();
     statusFromAudio();
   });
@@ -8684,7 +8913,7 @@ setTimeout(initHall, 30);
      from buffering stalls instead of letting it accumulate. */
   setInterval(function () {
     updateYtLink();
-    if (!audio || currentIndex < 0 || manual) return;
+    if (!audio || currentIndex < 0 || manual || awayHall) return;
     var at = clockPosition();
     if (at.index !== currentIndex ||
         Math.floor(at.startSeconds / SEG_SECONDS) !== currentSeg) {
@@ -8710,6 +8939,31 @@ setTimeout(initHall, 30);
     if (!document.hidden && audio && audio.paused && !audio.ended) playAttempt();
   });
 
+  window.__setHallAudio = function (hall) {
+    if (!audio) return;
+    if (!hall || hall.id === "jingang") {
+      if (!awayHall) return;
+      awayHall = null;
+      if (ytReady) ytPlayer.pauseVideo();
+      document.getElementById("player").classList.remove("video");
+      if (npTitle) npTitle.textContent = "大乘金剛般若波羅蜜經";
+      if (playlist) playlist.disabled = false;
+      if (manual && currentIndex >= 0) loadEpisode(currentIndex, episodeTime());
+      else { currentIndex = -1; loadAtClock(); }
+      updateYtLink(); statusFromAudio();
+      return;
+    }
+    awayHall = hall;
+    audio.pause();
+    if (npTitle) npTitle.textContent = hall.title;
+    if (badge) badge.textContent = "";
+    if (npTime) npTime.textContent = "--:-- / --:--";
+    if (npFill) npFill.style.width = "0%";
+    if (playlist) playlist.disabled = true;
+    if (ytLink) ytLink.href = hall.playlist ? "https://www.youtube.com/playlist?list=" + hall.playlist : CHANNEL_URL;
+    if (hall.playlist) showHallVideo(hall);
+    else setStatus("此講堂的經文錄音即將加入");
+  };
   document.getElementById("listenBtn").addEventListener("click", activateSound);
   refreshSoundUI();
   addGestureListeners();
