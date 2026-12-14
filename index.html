@@ -7007,7 +7007,7 @@ function initHall() {
     aureoles.forEach(function(m){m.opacity=.7+(1-daylight)*.36;});
     if(skyUniforms){
       updateGardenSky(h);
-      if(zone==="outside"){ skyLight.intensity*=1.7; key.intensity*=3.2; fill.intensity*=.5; }
+      if(zone==="outside"){ skyLight.intensity*=2.1; key.intensity*=3; fill.intensity*=.85; }
     }
     /* reflected surroundings now carry part of the ambient light */
     if(envTarget){ skyLight.intensity*=zone==="outside"?.8:.78; envDaylight=daylight; if(zone==="outside") refreshEnv(); else applyEnvLevel(); }
@@ -7659,6 +7659,7 @@ function initHall() {
         sky.position.copy(camera.position);
         hillRings.forEach(function (rg) { rg.position.x = camera.position.x; rg.position.z = camera.position.z; });
         gardenTime.value = reduced ? 0 : elapsed;
+        if (!reduced) fairyStep(dt);
         if (!reduced) gardenAnimated.forEach(function (strip, i) {
           strip.rotation.x = Math.sin(elapsed * .9 + i * .8) * .09 + Math.sin(elapsed * 2.3 + i) * .025;
         });
@@ -7684,7 +7685,7 @@ function initHall() {
   var exterior = new THREE.Group(); exterior.visible = false; scene.add(exterior);
   var X = exterior;
   var zone = "inside";
-  var hallFog = scene.fog, gardenFog = new THREE.Fog(0xd9a27a, 200, 1500);
+  var hallFog = scene.fog, gardenFog = new THREE.Fog(0xf1dcc2, 260, 1800);
   var gardenTime = { value: 0 };
   var gardenAnimated = [];
 
@@ -8506,7 +8507,7 @@ function initHall() {
     templeHall({ x: h.x, z: h.z, w: 46, d: 30, h: 22, rot: h.rot, over: 9, rise: 20, plaque: h.plaque, wall: bayDark, post: WOOD_D });
     var g = hallGroup(h);
     [[-40, -44, 26, 96], [0, -50, 32, 128], [38, -42, 24, 90], [-66, -30, 18, 54], [64, -28, 18, 60], [-22, -70, 28, 150], [26, -70, 24, 136]]
-      .forEach(function (r) { spire(r[0], r[1], r[2], r[3], g); });
+      .forEach(function (r) { spire(r[0], r[1], r[2] * .85, r[3] * .55, g); });
     [-18, -6, 6, 18].forEach(function (lx) {
       cyl(.12, .12, 3.4, WOOD_D, lx, 21.6, 21.5, g, 6);
       ball(1.6, redLamp, lx, 19, 21.5, g, 1, 1.25, 1);
@@ -8839,27 +8840,120 @@ function initHall() {
   });
   leaves.count = leafN; X.add(culms); X.add(leaves);
 
+  /* --- 七寶樹: jewel trees of the Pure Land along the paths, gold trunks,
+     jade leaves and strings of seven-treasure beads that catch the light --- */
+  var jadeLeaf = std(0xa8e2cc, .38, .15, { emissive: new THREE.Color(0x2f7a64), emissiveIntensity: .38 });
+  var jewelMats = [0xffd36a, 0x5d8ce8, 0xf2f6ff, 0xe66a5a, 0x7fd6b4, 0xc79af0, 0xffb07a].map(function (c) {
+    return std(c, .18, .55, { emissive: new THREE.Color(c), emissiveIntensity: .55 });
+  });
+  function jewelTree(x, z, sc) {
+    var g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = rnd(0, 6.3); X.add(g);
+    cyl(.55 * sc, 1.25 * sc, 16 * sc, GOLD_L, 0, 8 * sc, 0, g, 10);
+    for (var b = 0; b < 3; b++) {
+      var a = b * 2.1 + rnd(-.3, .3);
+      var br = cyl(.3 * sc, .5 * sc, 8 * sc, GOLD_L, Math.sin(a) * 2.4 * sc, 15 * sc, Math.cos(a) * 2.4 * sc, g, 8);
+      br.rotation.set(Math.cos(a) * .6, 0, -Math.sin(a) * .6);
+    }
+    [[0, 22, 0, 8.5], [-4, 19, 2, 6.2], [4.2, 19.5, -1.5, 6], [1, 26, -1, 5.4]].forEach(function (c) {
+      ball(c[3] * sc, jadeLeaf, c[0] * sc, c[1] * sc, c[2] * sc, g, 1.1, .72, 1.1);
+    });
+    for (var j = 0; j < 22; j++) {
+      var ja = Math.random() * 6.283, jr = rnd(4, 9) * sc, jy = rnd(15, 25) * sc;
+      ball(rnd(.35, .6) * sc, jewelMats[j % jewelMats.length], Math.sin(ja) * jr, jy, Math.cos(ja) * jr, g);
+    }
+    glowSpots.push(x, 21 * sc, z);
+    extraPosts.push([x, z, 2.2 * sc]);
+  }
+  (function () {
+    var placed = [];
+    for (var i = 6; i < pathPts.length; i += 7) {
+      var a = pathPts[Math.max(0, i - 1)], b = pathPts[Math.min(pathPts.length - 1, i + 1)];
+      var tx = b[0] - a[0], tz = b[1] - a[1], tl = Math.hypot(tx, tz) || 1, side = (i / 7) % 2 ? 1 : -1;
+      var x = pathPts[i][0] - tz / tl * 13 * side, z = pathPts[i][1] + tx / tl * 13 * side;
+      if (!groveClear(x, z) && nearPath(x, z, 9)) {
+        /* groveClear refuses spots by the path; we want those, so test the rest by hand */
+        var ok = !(inPond(x, z, -.15) || inLake(x, z, -6)) && Math.hypot(x - hill.x, z - hill.z) > hill.r + 6 && !(Math.abs(x) < 112 && z < 140) && !nearPath(x, z, 8);
+        for (var k = 1; ok && k < SUTRA_HALLS.length; k++) {
+          var sh = SUTRA_HALLS[k];
+          if (Math.hypot(x - sh.x, z - sh.z) < sh.clear + 4 || Math.hypot(x - sh.door.x, z - sh.door.z) < 20) ok = false;
+        }
+        if (!ok) continue;
+      } else if (!groveClear(x, z)) continue;
+      if (placed.some(function (q) { return Math.hypot(q[0] - x, q[1] - z) < 40; })) continue;
+      placed.push([x, z]); jewelTree(x, z, rnd(.85, 1.15));
+    }
+  })();
+
+  /* falling flowers (天雨曼陀羅華) and slow motes of light, always around the walker */
+  var petalTex = canvasTex(64, 64, function (g, w, h) {
+    g.translate(w / 2, h / 2); g.rotate(.5);
+    var gr = g.createRadialGradient(0, 0, 2, 0, 0, w * .42);
+    gr.addColorStop(0, "rgba(255,255,255,1)"); gr.addColorStop(.7, "rgba(255,240,246,.9)"); gr.addColorStop(1, "rgba(255,230,240,0)");
+    g.fillStyle = gr; g.beginPath(); g.ellipse(0, 0, w * .2, w * .38, 0, 0, 6.283); g.fill();
+  });
+  var PETALS = innerWidth < 700 ? 380 : 700, petalBox = 260, petalTop = 90;
+  var petalPos = new Float32Array(PETALS * 3), petalCol = new Float32Array(PETALS * 3), petalVel = new Float32Array(PETALS * 2);
+  var petalHues = [0xffffff, 0xffd9e6, 0xf6a9c2, 0xffe6a8, 0xfff4f8];
+  for (var pi = 0; pi < PETALS; pi++) {
+    petalPos[pi * 3] = rnd(-1, 1) * petalBox; petalPos[pi * 3 + 1] = rnd(0, petalTop); petalPos[pi * 3 + 2] = rnd(-1, 1) * petalBox;
+    var pc = new THREE.Color(petalHues[pi % petalHues.length]); petalCol[pi * 3] = pc.r; petalCol[pi * 3 + 1] = pc.g; petalCol[pi * 3 + 2] = pc.b;
+    petalVel[pi * 2] = rnd(3, 6.5); petalVel[pi * 2 + 1] = rnd(0, 6.28);
+  }
+  var petalGeo = new THREE.BufferGeometry();
+  petalGeo.setAttribute("position", new THREE.BufferAttribute(petalPos, 3));
+  petalGeo.setAttribute("color", new THREE.BufferAttribute(petalCol, 3));
+  var petals = new THREE.Points(petalGeo, new THREE.PointsMaterial({ map: petalTex, size: 1.9, vertexColors: true, transparent: true, opacity: .95, depthWrite: false, alphaTest: .04, fog: true }));
+  petals.frustumCulled = false; petals.renderOrder = 4; X.add(petals);
+  var moteGeo = new THREE.BufferGeometry(), motePts = [];
+  for (var mo = 0; mo < 1100; mo++) motePts.push(rnd(-480, 480), rnd(3, 46), rnd(95, 815));
+  moteGeo.setAttribute("position", new THREE.Float32BufferAttribute(motePts, 3));
+  var moteMat = new THREE.PointsMaterial({ map: fireTex, size: 2.6, color: 0xffe2a0, transparent: true, opacity: .75, depthWrite: false, blending: THREE.AdditiveBlending, fog: true });
+  moteMat.onBeforeCompile = function (shader) {
+    shader.uniforms.time = gardenTime;
+    shader.vertexShader = "uniform float time;\n" + shader.vertexShader.replace("#include <begin_vertex>",
+      "#include <begin_vertex>\n transformed.y += sin(time * .4 + position.x * .05) * 3.0;\n transformed.x += sin(time * .23 + position.z * .04) * 4.0;")
+      .replace("gl_PointSize = size;", "gl_PointSize = size * (.45 + .55 * abs(sin(time * 1.3 + position.x * 1.7 + position.z)));");
+  };
+  var motes = new THREE.Points(moteGeo, moteMat); motes.frustumCulled = false; motes.renderOrder = 5; X.add(motes);
+  /* each frame: petals drift down and sideways, wrapping round the camera */
+  function fairyStep(dt) {
+    var cx = camera.position.x, cz = camera.position.z, gy = camera.position.y - 15;
+    petals.position.set(cx, 0, cz);
+    for (var i = 0; i < PETALS; i++) {
+      var k = i * 3, v = petalVel[i * 2], ph = petalVel[i * 2 + 1] += dt * .9;
+      petalPos[k + 1] -= v * dt;
+      petalPos[k] += (Math.sin(ph) * 2.2 + 2.6) * dt; petalPos[k + 2] += Math.cos(ph * .7) * 1.6 * dt;
+      if (petalPos[k + 1] < gy - 2) { petalPos[k + 1] = gy + petalTop * rnd(.6, 1); petalPos[k] = rnd(-1, 1) * petalBox; petalPos[k + 2] = rnd(-1, 1) * petalBox; }
+      if (petalPos[k] > petalBox) petalPos[k] -= petalBox * 2;
+    }
+    petalGeo.attributes.position.needsUpdate = true;
+  }
+
   /* --- the fairyland around: karst peaks rising out of a sea of cloud,
      pines clinging to their tops, beyond every edge of the garden --- */
   var cloudPts = [];
+  /* pale jade isles, light as ink-wash, not the dark peaks of a deep range */
+  var paleRock = spireRock.clone(); paleRock.color.set(0xe4ede6); paleRock.emissive = new THREE.Color(0x3a4a44); paleRock.emissiveIntensity = .35;
   [[-560, 820, 60, 380], [-380, 900, 80, 460], [-120, 960, 70, 520], [160, 940, 90, 480], [420, 880, 70, 420], [600, 760, 60, 360],
    [640, 520, 55, 300], [620, 250, 70, 340], [560, 40, 50, 280], [-600, 560, 60, 340], [-640, 300, 70, 360], [-580, 60, 55, 300],
    [-300, -150, 50, 260], [320, -160, 55, 280], [-30, 1060, 110, 600], [620, 980, 90, 500], [-640, 960, 70, 440], [540, 600, 40, 220],
-   [-540, 700, 45, 250], [-470, 880, 40, 210], [300, 1020, 60, 380], [-210, 1010, 50, 330]].forEach(function (s) {
-    spire(s[0], s[1], s[2], s[3]);
+   [-540, 700, 45, 250], [-470, 880, 40, 210], [300, 1020, 60, 380], [-210, 1010, 50, 330]].filter(function (s, i) { return i % 2 === 0; }).map(function (s) {
+    return [s[0] * 1.12, s[1] < 0 ? s[1] : 400 + (s[1] - 400) * 1.12, s[2] * .7, s[3] * .42];
+  }).forEach(function (s) {
+    spire(s[0], s[1], s[2], s[3]).material = paleRock;
     for (var i = 0; i < 5; i++) {
       var a = Math.random() * 6.28, rr = s[2] * .4 * Math.random();
       ball(s[2] * .14 + Math.random() * 4, pineMat, s[0] + Math.cos(a) * rr, s[3] + s[2] * .02, s[1] + Math.sin(a) * rr, X, 1.4, .55, 1.2);
     }
-    for (var c = 0; c < 4; c++) cloudPts.push(s[0] + rnd(-1, 1) * s[2] * 2.2, rnd(20, s[3] * .4), s[1] + rnd(-1, 1) * s[2] * 2.2);
+    for (var c = 0; c < 6; c++) cloudPts.push(s[0] + rnd(-1, 1) * s[2] * 2.4, rnd(8, s[3] * .55), s[1] + rnd(-1, 1) * s[2] * 2.4);
   });
-  for (var ci = 0; ci < 80; ci++) {
-    var cang = Math.random() * 6.283, crad = rnd(560, 1080);
-    cloudPts.push(crad * Math.sin(cang), rnd(12, 80), 400 + crad * Math.cos(cang));
+  for (var ci = 0; ci < 170; ci++) {
+    var cang = Math.random() * 6.283, crad = rnd(540, 1120);
+    cloudPts.push(crad * Math.sin(cang), rnd(4, 70), 400 + crad * Math.cos(cang));
   }
   var cloudGeo = new THREE.BufferGeometry();
   cloudGeo.setAttribute("position", new THREE.Float32BufferAttribute(cloudPts, 3));
-  var cloudMat = new THREE.PointsMaterial({ map: smokeTex, size: 330, color: 0xf3f5f7, transparent: true, opacity: .3, depthWrite: false, fog: true });
+  var cloudMat = new THREE.PointsMaterial({ map: smokeTex, size: 330, color: 0xfffaf3, transparent: true, opacity: .4, depthWrite: false, fog: true });
   cloudMat.onBeforeCompile = function (shader) {
     shader.uniforms.time = gardenTime;
     shader.vertexShader = "uniform float time;\n" + shader.vertexShader.replace("#include <begin_vertex>",
@@ -9126,6 +9220,7 @@ function initHall() {
     [17.5, 0x3b4f86, 0xf59a52, 0xff9a3c, 0], [19, 0x232a52, 0x8f5a6e, 0x80301c, .2],
     [20, 0x121a38, 0x3a3656, 0x000000, .8], [24, 0x0b1024, 0x1d2442, 0x000000, 1]
   ];
+  var fairyHaze = new THREE.Color(0xfff2e0), fairyRidge = new THREE.Color(0xa9c2c0);
   function updateGardenSky(h) {
     var i = 1; while (skyPresets[i][0] < h) i++;
     var a = skyPresets[i - 1], b = skyPresets[i], t = THREE.MathUtils.smoothstep(h, a[0], b[0]);
@@ -9137,10 +9232,10 @@ function initHall() {
     var day = THREE.MathUtils.clamp((h - 6) / 13, 0, 1);
     var az = THREE.MathUtils.lerp(-1.5, .25, day), el = Math.sin(Math.PI * day) * 1.05 - .02;
     skyUniforms.sunDir.value.set(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el));
-    gardenFog.color.copy(skyUniforms.horizon.value).lerp(skyUniforms.top.value, .18).multiplyScalar(.92);
+    gardenFog.color.copy(skyUniforms.horizon.value).lerp(skyUniforms.top.value, .14).lerp(fairyHaze, .32);
     hills.forEach(function (layer) {
       layer.mat.color.copy(skyUniforms.horizon.value).lerp(skyUniforms.top.value, .35)
-        .lerp(new THREE.Color(0x24302c), layer.depth * .55);
+        .lerp(fairyRidge, layer.depth * .3);
     });
     var night = 1 - THREE.MathUtils.smoothstep(Math.sin(Math.PI * day), .05, .35);
     paperLamp.emissiveIntensity = .7 + night * 1.3;
