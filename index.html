@@ -8737,14 +8737,14 @@ function initHall() {
   });
   /* low mist drifting between the halls: the 太上仙境 feel */
   var mistPts = [];
-  for (var mi = 0; mi < 440; mi++) {
-    var mx = -480 + Math.random() * 960, mz = 95 + Math.random() * 720;
+  for (var mi = 0; mi < 900; mi++) {
+    var mx = -520 + Math.random() * 1040, mz = 95 + Math.random() * 760;
     if (Math.abs(mx) < 70 && mz < 140) continue;
     mistPts.push(mx, 2 + Math.random() * 9, mz);
   }
   var mistGeo = new THREE.BufferGeometry();
   mistGeo.setAttribute("position", new THREE.Float32BufferAttribute(mistPts, 3));
-  var mistMat = new THREE.PointsMaterial({ map: smokeTex, size: 70, color: 0xe9eef0, transparent: true, opacity: .16, depthWrite: false, fog: true });
+  var mistMat = new THREE.PointsMaterial({ map: smokeTex, size: 84, color: 0xfffaf4, transparent: true, opacity: .2, depthWrite: false, fog: true });
   mistMat.onBeforeCompile = function (shader) {
     shader.uniforms.time = gardenTime;
     shader.vertexShader = "uniform float time;\n" + shader.vertexShader.replace("#include <begin_vertex>",
@@ -8962,6 +8962,83 @@ function initHall() {
       "#include <begin_vertex>\n transformed.x += sin(time * .02 + position.z * .004) * 40.0;\n transformed.y += sin(time * .03 + position.x * .01) * 4.0;");
   };
   var clouds = new THREE.Points(cloudGeo, cloudMat); clouds.renderOrder = 2; clouds.frustumCulled = false; X.add(clouds);
+
+  /* ---------- 天宮: the garden becomes a celestial palace on the clouds ----------
+     A half-material world: no earth and no stone. The ground is a sea of
+     cloud, the paths are bands of light, foundations and stairs are white
+     jade, rocks are glass, the far ridges give way to banks of cloud, and
+     everything carries a faint light of its own. */
+  (function () {
+    var cloudFloorTex = canvasTex(1024, 1024, function (g, w, h) {
+      g.fillStyle = "#efe9e4"; g.fillRect(0, 0, w, h);
+      for (var i = 0; i < 520; i++) {
+        var x = Math.random() * w, y = Math.random() * h, r = 30 + Math.random() * 130;
+        [-w, 0, w].forEach(function (ox) { [-h, 0, h].forEach(function (oy) {
+          var gr = g.createRadialGradient(x + ox, y + oy, 0, x + ox, y + oy, r);
+          var c = i % 5 === 0 ? "rgba(236,226,246," : i % 3 === 0 ? "rgba(255,240,214," : "rgba(255,255,255,";
+          gr.addColorStop(0, c + ".55)"); gr.addColorStop(1, c + "0)");
+          g.fillStyle = gr; g.fillRect(x + ox - r, y + oy - r, r * 2, r * 2);
+        }); });
+      }
+    });
+    var cloudFloor = std(0xffffff, 1, 0, { map: texRepeat(cloudFloorTex, 26, 26), emissive: new THREE.Color(0xfff2e2), emissiveMap: cloudFloorTex, emissiveIntensity: .42 });
+    ground.material = cloudFloor;
+    var cloudHill = std(0xffffff, 1, 0, { map: texRepeat(cloudFloorTex.clone(), 5, 3), emissive: new THREE.Color(0xfff2e2), emissiveIntensity: .38 });
+    cloudHill.map.needsUpdate = true; cloudHill.emissiveMap = cloudHill.map;
+    mound.material = cloudHill;
+    /* no grass, no ridgelines, no rock peaks */
+    X.traverse(function (o) {
+      var m = o.material;
+      if (!m) return;
+      if (m.customProgramCacheKey && m.customProgramCacheKey() === "tuft") o.visible = false;
+      if (m === spireRock || m === paleRock) o.visible = false;
+    });
+    hillRings.forEach(function (r) { r.visible = false; });
+    /* the rocks by the pond and the falls become glass */
+    rocks.material = std(0xffffff, .12, .1, { emissive: new THREE.Color(0x9fe3e8), emissiveIntensity: .55, transparent: true, opacity: .78 });
+    for (var ri = 0; ri < rocks.count; ri++) rocks.setColorAt(ri, new THREE.Color(ri % 3 ? 0xe8fbff : 0xf4e8ff));
+    if (rocks.instanceColor) rocks.instanceColor.needsUpdate = true;
+    /* stone of every kind becomes white jade */
+    var jadeOf = new Map();
+    function jade(m) {
+      if (!jadeOf.has(m)) {
+        var j = std(0xf3f6ee, .3, .05, { emissive: new THREE.Color(0xfff1dc), emissiveIntensity: .32 });
+        jadeOf.set(m, j);
+      }
+      return jadeOf.get(m);
+    }
+    var stony = new Set([STONE, stoneWall, stoneCol, marble, earthWall, pave, ridgeMat]);
+    X.traverse(function (o) { if (o.isMesh && stony.has(o.material)) o.material = jade(o.material); });
+    /* the paths are bands of light */
+    pathMat.map = null; pathMat.color.set(0xfff6e2); pathMat.emissive = new THREE.Color(0xffd98e); pathMat.emissiveIntensity = 1.05;
+    pathMat.transparent = true; pathMat.opacity = .88; pathMat.depthWrite = false; pathMat.needsUpdate = true;
+    /* everything carries a faint light of its own */
+    var lit = new Set();
+    X.traverse(function (o) {
+      var m = o.material;
+      if (!o.isMesh || !m || !m.isMeshStandardMaterial || lit.has(m)) return;
+      lit.add(m);
+      if (m.emissiveIntensity > .3 && m.emissive && m.emissive.getHex() !== 0) return;
+      if (m.map) { m.emissive = new THREE.Color(0xfff0dc); m.emissiveMap = m.map; m.emissiveIntensity = .2; }
+      else { m.emissive = m.color.clone().lerp(new THREE.Color(0xfff0dc), .35); m.emissiveIntensity = .24; }
+      m.needsUpdate = true;
+    });
+    /* a halo of light over every hall of the palace */
+    var haloPts = [0, 120, 40];
+    for (var k = 1; k < SUTRA_HALLS.length; k++) haloPts.push(SUTRA_HALLS[k].x, 70, SUTRA_HALLS[k].z);
+    var haloGeo = new THREE.BufferGeometry(); haloGeo.setAttribute("position", new THREE.Float32BufferAttribute(haloPts, 3));
+    var halos = new THREE.Points(haloGeo, new THREE.PointsMaterial({ map: fireTex, size: 150, color: 0xffe3a8, transparent: true, opacity: .32, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
+    halos.renderOrder = 6; X.add(halos);
+    /* banks of cloud where the ridges were, and cloud rising round the edges */
+    var bank = [];
+    for (var b = 0; b < 220; b++) {
+      var a = Math.random() * 6.283, rr = rnd(700, 1400);
+      bank.push(rr * Math.sin(a), rnd(-30, 90), 400 + rr * Math.cos(a));
+    }
+    var bankGeo = new THREE.BufferGeometry(); bankGeo.setAttribute("position", new THREE.Float32BufferAttribute(bank, 3));
+    var bankMat = cloudMat.clone(); bankMat.size = 520; bankMat.opacity = .5; bankMat.onBeforeCompile = cloudMat.onBeforeCompile;
+    var banks = new THREE.Points(bankGeo, bankMat); banks.frustumCulled = false; banks.renderOrder = 1; X.add(banks);
+  })();
 
   /* nothing outside casts into the hall's baked shadow map */
   X.traverse(function (o) { if (o.isMesh) { o.castShadow = false; o.receiveShadow = false; } });
