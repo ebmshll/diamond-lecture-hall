@@ -132,7 +132,7 @@
   #playerToggle svg, #ytLink svg { width: 18px; height: 18px; transition: transform .4s var(--ease); }
   #track { margin-top: 9px; justify-content: space-between; gap: 9px; }
   #playerFrame { flex: 1; min-width: 0; }
-  #npTitle { font-size: clamp(16px,1.22vw,19px); font-weight: 600; letter-spacing: .09em; white-space: nowrap; }
+  #npTitle { font-size: clamp(16px,1.22vw,19px); font-weight: 600; letter-spacing: .09em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   #times { gap: 10px; margin-top: 7px; }
   #npTime { font: 12px/1.25 "Segoe UI",sans-serif; font-variant-numeric: tabular-nums; color: #e0c8a3; white-space: nowrap; }
   #npBar { flex: 1; background: #f3ca8333; height: 3px; border-radius: 4px; }
@@ -142,6 +142,10 @@
   #soundBtn[aria-pressed=true] { background: #efd29a; color: #331d10; }
   #player.collapsed { display: flex; width: auto; border-radius: 40px; padding: 7px 8px 7px 16px; align-items: center; gap: 14px; }
   .collapsed #playerFrame, .collapsed #ytLink, .collapsed #epBadge { display: none; }
+  #ytWrap { display: none; position: relative; width: 100%; aspect-ratio: 16 / 9; min-height: 160px; margin-top: 10px; border-radius: 12px; overflow: hidden; background: #000; }
+  #ytWrap iframe, #ytHost { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+  #player.video #ytWrap { display: block; }
+  #player.collapsed #ytWrap { display: none; }
   .collapsed #track { margin: 0; }
   .collapsed #playerToggle { margin-left: 3px; }
   .collapsed #playerToggle svg { transform: rotate(180deg); }
@@ -492,6 +496,7 @@
         </svg>
       </button>
     </div>
+    <div id="ytWrap"><div id="ytHost"></div></div>
     <audio id="hallAudio" preload="auto" autoplay muted playsinline></audio>
     <div id="playerStatus" role="status" aria-live="polite">載入中…</div>
   </section>
@@ -7830,19 +7835,19 @@ function initHall() {
      sutra, with its own text on the lecture desk and its own recording. */
   var SUTRA_HALLS = [
     { id: "jingang", plaque: "金剛講堂", title: "大乘金剛般若波羅蜜經", opening: DIAMOND_OPENING, playlist: "PLNIPLFJCMK_6jNN37oTqhnbUl8amGD9JZ" },
-    { id: "amituo", plaque: "阿彌陀經講堂", title: "佛說阿彌陀經", x: -168, z: 132, rot: Math.PI / 2,
+    { id: "amituo", playlist: "PLNIPLFJCMK_5Xud7ZoIPt51tISaYK0BLn", episodes: 79, plaque: "阿彌陀經講堂", title: "佛說阿彌陀經 · 阿彌陀經要解", x: -168, z: 132, rot: Math.PI / 2,
       opening: "如是我聞一時佛在舍衛國祇樹給孤獨園與大比丘僧千二百五十人俱皆是大阿羅漢眾所知識" },
-    { id: "wuliangshou", plaque: "無量壽經講堂", title: "佛說無量壽經", x: -168, z: 222, rot: Math.PI / 2,
+    { id: "wuliangshou", playlist: "PLNIPLFJCMK_55PUtvBeMFjxPJHxVNPaRp", episodes: 241, plaque: "無量壽經講堂", title: "佛說無量壽經 · 講記", x: -168, z: 222, rot: Math.PI / 2,
       opening: "如是我聞一時佛在王舍城耆闍崛山中與大比丘眾萬二千人俱一切大聖神通已達" },
-    { id: "linzhong", plaque: "臨終須知講堂", title: "臨終須知", x: -168, z: 312, rot: Math.PI / 2,
+    { id: "linzhong", playlist: "PLNIPLFJCMK_5yGX_3cr6dwC9uMIOp4VYZ", episodes: 36, plaque: "臨終須知講堂", title: "人生最大的一件事 · 臨終須知", x: -168, z: 312, rot: Math.PI / 2,
       opening: "南無阿彌陀佛南無阿彌陀佛南無阿彌陀佛" },
-    { id: "shishan", plaque: "十善業道講堂", title: "佛說十善業道經", x: -78, z: 392, rot: Math.PI,
+    { id: "shishan", playlist: "PLNIPLFJCMK_506uZK1z9tNtWoDhkiE1G1", episodes: 42, plaque: "十善業道講堂", title: "佛說十善業道經", x: -78, z: 392, rot: Math.PI,
       opening: "如是我聞一時佛在娑竭羅龍宮與八千大比丘眾三萬二千菩薩摩訶薩俱" },
-    { id: "liuhe", plaque: "六和敬講堂", title: "六和敬", x: 20, z: 392, rot: Math.PI,
+    { id: "liuhe", playlist: "PLNIPLFJCMK_6BLeJv89QryJqS1GpOElFN", episodes: 10, plaque: "六和敬講堂", title: "生命成功的關鍵 · 六和敬", x: 20, z: 392, rot: Math.PI,
       opening: "身和同住口和無諍意和同悅戒和同修見和同解利和同均" },
-    { id: "dizang", plaque: "地藏經講堂", title: "地藏菩薩本願經", x: 180, z: 262, rot: -Math.PI / 2,
+    { id: "dizang", playlist: "PLNIPLFJCMK_7nIpNG-dLXq3nqjhh3nDo0", episodes: 149, plaque: "地藏經講堂", title: "地藏菩薩本願經 · 講記", x: 180, z: 262, rot: -Math.PI / 2,
       opening: "如是我聞一時佛在忉利天為母說法" },
-    { id: "bazheng", plaque: "八正道講堂", title: "八正道", x: 180, z: 118, rot: -Math.PI / 2,
+    { id: "bazheng", playlist: "PLNIPLFJCMK_5VtErLxp5JzJo2ilOOtrsF", episodes: 18, plaque: "八正道講堂", title: "致勝之路 · 八正道", x: 180, z: 118, rot: -Math.PI / 2,
       opening: "正見正思惟正語正業正命正精進正念正定" }
   ];
 
@@ -8521,6 +8526,7 @@ setTimeout(initHall, 30);
   });
   volume.addEventListener("input",function(){
     audio.volume=Number(volume.value)/100;
+    if(ytReady) ytPlayer.setVolume(Number(volume.value));
     document.getElementById("level").textContent=volume.value+"%";
     if(!soundOn && Number(volume.value)>0) activateSound();
     if(Number(volume.value)===0 && soundOn) soundBtn.click();
@@ -8613,8 +8619,88 @@ setTimeout(initHall, 30);
   function setStatus(text) {
     if (!statusEl) return;
     statusEl.textContent = text;
-    statusEl.classList.toggle("error", !!audio.error && text.indexOf("失敗") >= 0);
+    statusEl.classList.toggle("error", (awayHall ? text.indexOf("無法") >= 0 : !!audio.error && text.indexOf("失敗") >= 0));
   }
+
+  /* The other halls play their own lecture series from the monastery's
+     YouTube playlists, in a small video window inside the player (that
+     is YouTube's own player, shown as YouTube asks). Like the Diamond
+     Sutra hall, every visitor hears the same lecture on the same day:
+     day N since 2026-01-01 plays lecture N of the series, looping. */
+  var ytPlayer = null, ytReady = false, ytQueue = null, ytList = null, ytStarted = 0;
+  function todaysLecture(count) {
+    var days = Math.floor((Date.now() - ANCHOR_MS) / 86400000);
+    return ((days % count) + count) % count;
+  }
+  function loadYouTubeApi(cb) {
+    if (window.YT && window.YT.Player) { cb(); return; }
+    if (ytQueue) { ytQueue.push(cb); return; }
+    ytQueue = [cb];
+    var before = window.onYouTubeIframeAPIReady;
+    window.onYouTubeIframeAPIReady = function () {
+      if (before) before();
+      var q = ytQueue || []; ytQueue = null;
+      q.forEach(function (f) { f(); });
+    };
+    var tag = document.createElement("script");
+    tag.src = "https://www.youtube.com/iframe_api";
+    tag.async = true;
+    tag.onerror = function () { ytQueue = null; ytFailed(); };
+    document.head.appendChild(tag);
+  }
+  function ytFailed() {
+    if (awayHall) setStatus("這裡無法播放影片 · 請點右上箭頭在 YouTube 聆聽");
+  }
+  function hallVideo() {
+    if (!awayHall || !ytReady) return;
+    var hall = awayHall;
+    if (ytList !== hall.playlist) {
+      ytList = hall.playlist;
+      var opts = { list: hall.playlist, listType: "playlist", index: todaysLecture(hall.episodes || 1) };
+      if (soundOn) ytPlayer.loadPlaylist(opts); else ytPlayer.cuePlaylist(opts);
+      ytPlayer.setLoop(true);
+      ytStarted = Date.now();
+    } else if (soundOn) ytPlayer.playVideo();
+    if (soundOn) ytPlayer.unMute(); else ytPlayer.mute();
+    ytPlayer.setVolume(Number(volume.value));
+  }
+  function showHallVideo(hall) {
+    document.getElementById("player").classList.add("video");
+    if (badge) badge.textContent = "第 " + (todaysLecture(hall.episodes || 1) + 1) + " 講";
+    setStatus("講經影片載入中…");
+    loadYouTubeApi(function () {
+      if (!awayHall) return;
+      if (ytPlayer) { hallVideo(); return; }
+      ytPlayer = new YT.Player("ytHost", {
+        width: "100%", height: "100%",
+        playerVars: { playsinline: 1, rel: 0, modestbranding: 1 },
+        events: {
+          onReady: function (e) { ytPlayer = e.target; ytReady = true; hallVideo(); },
+          onStateChange: ytState,
+          onError: function () { ytFailed(); }
+        }
+      });
+    });
+  }
+  function ytState(e) {
+    if (!awayHall) return;
+    var st = e.data;
+    var i = ytPlayer.getPlaylistIndex ? ytPlayer.getPlaylistIndex() : -1;
+    if (i >= 0 && badge) badge.textContent = "第 " + (i + 1) + " 講";
+    if (ytLink && ytPlayer.getVideoUrl) ytLink.href = ytPlayer.getVideoUrl() || ytLink.href;
+    if (st === 1) setStatus(soundOn ? "正在講經" : "靜音播放中 · 點一下畫面出聲");
+    else if (st === 3) setStatus("緩衝中…");
+    else if (st === 2) setStatus("已暫停");
+    else if (st === 5 || st === -1) setStatus(soundOn ? "講經影片已備好" : "點「靜心聽經」開始聆聽");
+  }
+  setInterval(function () {
+    if (!awayHall || !ytReady || !ytPlayer.getCurrentTime) return;
+    var cur = ytPlayer.getCurrentTime() || 0, dur = ytPlayer.getDuration() || 0;
+    if (npTime) npTime.textContent = fmtTime(cur) + " / " + (dur ? fmtTime(dur) : "--:--");
+    if (npFill) npFill.style.width = dur ? Math.min(100, cur / dur * 100) + "%" : "0%";
+    /* a player that never starts (blocked embeds) gets the YouTube link */
+    if (soundOn && ytStarted && Date.now() - ytStarted > 15000 && cur === 0 && ytPlayer.getPlayerState() !== 1) { ytStarted = 0; ytFailed(); }
+  }, 1000);
   function showEpisode(index) {
     if (badge) badge.textContent = "第 " + (index + 1) + " 集";
     playlist.value = manual ? String(index) : "clock";
@@ -8779,7 +8865,7 @@ setTimeout(initHall, 30);
   function activateSound() {
     if (!audio || soundOn) return;
     soundOn = true;
-    if (awayHall) { audio.muted = false; refreshSoundUI(); removeGestureListeners(); return; }
+    if (awayHall) { refreshSoundUI(); removeGestureListeners(); if (ytReady) { ytPlayer.unMute(); ytPlayer.playVideo(); } return; }
     audio.muted = false;
     audio.volume = 1;
     playAttempt(); /* sound first: a tap must never leave it paused */
@@ -8817,6 +8903,7 @@ setTimeout(initHall, 30);
     /* pressing again mutes the hall without stopping the lecture */
     soundOn = false;
     if (audio) audio.muted = true;
+    if (awayHall && ytReady) ytPlayer.mute();
     refreshSoundUI();
     statusFromAudio();
   });
@@ -8857,6 +8944,8 @@ setTimeout(initHall, 30);
     if (!hall || hall.id === "jingang") {
       if (!awayHall) return;
       awayHall = null;
+      if (ytReady) ytPlayer.pauseVideo();
+      document.getElementById("player").classList.remove("video");
       if (npTitle) npTitle.textContent = "大乘金剛般若波羅蜜經";
       if (playlist) playlist.disabled = false;
       if (manual && currentIndex >= 0) loadEpisode(currentIndex, episodeTime());
@@ -8872,7 +8961,8 @@ setTimeout(initHall, 30);
     if (npFill) npFill.style.width = "0%";
     if (playlist) playlist.disabled = true;
     if (ytLink) ytLink.href = hall.playlist ? "https://www.youtube.com/playlist?list=" + hall.playlist : CHANNEL_URL;
-    setStatus(hall.playlist ? "請點右上箭頭在 YouTube 聆聽" : "此講堂的經文錄音即將加入");
+    if (hall.playlist) showHallVideo(hall);
+    else setStatus("此講堂的經文錄音即將加入");
   };
   document.getElementById("listenBtn").addEventListener("click", activateSound);
   refreshSoundUI();
