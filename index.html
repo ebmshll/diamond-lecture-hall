@@ -8928,6 +8928,7 @@ function initHall() {
       var tx = b[0] - a[0], tz = b[1] - a[1], tl = Math.hypot(tx, tz) || 1, side = (i / 7) % 2 ? 1 : -1;
       var x = pathPts[i][0] - tz / tl * 21 * side, z = pathPts[i][1] + tx / tl * 21 * side;
       if (Math.hypot(x - 0, z - 1200) < 80) continue; /* keep the great gateway clear */
+      if (Math.abs(x) < 50 && [540, 775, 1020].some(function (cz) { return Math.abs(z - cz) < 28; })) continue; /* room for the 經幢 */
       if (!groveClear(x, z) && nearPath(x, z, 9)) {
         /* groveClear refuses spots by the path; we want those, so test the rest by hand */
         var ok = !(inPond(x, z, -.15) || inLake(x, z, -6)) && Math.hypot(x - hill.x, z - hill.z) > hill.r + 6 && !(Math.abs(x) < 112 && z < 140) && !nearPath(x, z, 8);
