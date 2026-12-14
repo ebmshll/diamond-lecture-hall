@@ -6920,6 +6920,8 @@ function initHall() {
       updateGardenSky(h);
       if(zone==="outside"){ skyLight.intensity*=1.7; key.intensity*=3.2; fill.intensity*=.5; }
     }
+    /* reflected surroundings now carry part of the ambient light */
+    if(envTarget){ skyLight.intensity*=zone==="outside"?.8:.78; envDaylight=daylight; if(zone==="outside") refreshEnv(); else applyEnvLevel(); }
     lecturerMats.forEach(function(m){m.color.setScalar(.58+.42*daylight);});
     renderer.shadowMap.needsUpdate=true;
   }
@@ -7387,6 +7389,7 @@ function initHall() {
     camera.fov = fieldOfView();
     camera.updateProjectionMatrix();
     renderer.setSize(window.innerWidth, window.innerHeight);
+    if (post) { post.setPixelRatio(renderer.getPixelRatio()); post.setSize(window.innerWidth, window.innerHeight); }
   }
   window.addEventListener("resize", onResize);
   window.addEventListener("orientationchange", onResize);
@@ -7478,7 +7481,8 @@ function initHall() {
           strip.rotation.x = Math.sin(elapsed * .9 + i * .8) * .09 + Math.sin(elapsed * 2.3 + i) * .025;
         });
       } else reflectFloor();
-      renderer.render(scene, camera);
+      if (post) { lensPass.uniforms.time.value = reduced ? 0 : elapsed; post.render(); }
+      else renderer.render(scene, camera);
     } catch (err) {
       showErr(err && err.message ? err.message : String(err));
     }
@@ -8299,6 +8303,7 @@ function initHall() {
     else if (outside) { walk.pos.set(THREE.MathUtils.clamp(walk.pos.x, -7, 7), 15.3, hall.frontZ + 9); walk.yaw = Math.PI; walk.pitch = .02; }
     else { walk.pos.set(THREE.MathUtils.clamp(walk.pos.x, -7, 7), 10.5, hall.frontZ - 7); walk.yaw = 0; walk.pitch = .08; }
     lastHour = -1; nextLighting = 0;
+    refreshEnv();
     gardenBtn.setAttribute("aria-pressed", String(outside));
     gardenBtn.lastChild.textContent = outside ? "回到殿內" : "殿外庭園";
     document.body.classList.toggle("garden", outside);
@@ -8379,6 +8384,150 @@ function initHall() {
     glowMat.opacity = .25 + night * .6;
     bayMat.emissiveIntensity = .1 + night * .5;
   }
+
+  /* ---------- toward a photograph (寫實化) ----------
+     Three things a camera sees that the flat-shaded hall did not:
+     1. light reflected from the surroundings (image-based lighting), so
+        gold, lacquer and stone pick up the warm hall or the open sky;
+     2. surfaces that are never one even colour: a fine world-space
+        variation in tone and gloss on stone, wood, lacquer and plaster;
+     3. a lens: soft bloom around lamps and sunlit edges, a gentle
+        vignette and film grain, rendered with multisampling so edges
+        stay clean rather than stair-stepped. */
+  var envTarget = null, envDaylight = 1, pmrem = null;
+  try { pmrem = new THREE.PMREMGenerator(renderer); } catch (e) { pmrem = null; }
+  function envScene(bottom, middle, top, glows) {
+    var s = new THREE.Scene();
+    var geo = new THREE.SphereGeometry(50, 32, 16), cols = [], p = geo.attributes.position;
+    var cb = new THREE.Color(bottom), cm = new THREE.Color(middle), ct = new THREE.Color(top), c = new THREE.Color();
+    for (var i = 0; i < p.count; i++) {
+      var y = p.getY(i) / 50;
+      if (y < 0) c.copy(cm).lerp(cb, Math.min(1, -y * 2.2)); else c.copy(cm).lerp(ct, Math.pow(y, .7));
+      cols.push(c.r, c.g, c.b);
+    }
+    geo.setAttribute("color", new THREE.Float32BufferAttribute(cols, 3));
+    s.add(new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide })));
+    (glows || []).forEach(function (gl) {
+      var m = new THREE.Mesh(new THREE.SphereGeometry(gl[4], 12, 8), new THREE.MeshBasicMaterial({ color: new THREE.Color(gl[3]).multiplyScalar(gl[5]) }));
+      m.position.set(gl[0], gl[1], gl[2]); s.add(m);
+    });
+    return s;
+  }
+  function refreshEnv() {
+    if (!pmrem) return;
+    var s;
+    if (zone === "outside" && skyUniforms) {
+      var sd = skyUniforms.sunDir.value, sun = skyUniforms.sunColor.value;
+      s = envScene(0x3d4a30, skyUniforms.horizon.value.getHex(), skyUniforms.top.value.getHex(),
+        sd.y > -.05 ? [[sd.x * 40, sd.y * 40, sd.z * 40, sun.getHex(), 5, 6]] : []);
+    } else {
+      /* the hall: dark floor, warm lacquer walls, lamp light above, and
+         the bright altar ahead of anyone facing the Three Sages */
+      s = envScene(0x1c0f09, 0x5a2e18, 0x8a6236, [
+        [0, 8, -42, 0xffc070, 9, 2.6], [-30, 20, 0, 0xffb060, 4, 2.2], [30, 20, 0, 0xffb060, 4, 2.2],
+        [-30, 20, 30, 0xffb060, 4, 2.2], [30, 20, 30, 0xffb060, 4, 2.2], [0, 46, 0, 0xffe0b0, 7, 1.2]
+      ]);
+    }
+    var next;
+    try { next = pmrem.fromScene(s, .035); } catch (e) { pmrem = null; return; }
+    s.traverse(function (o) { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); });
+    scene.environment = next.texture;
+    if (envTarget) envTarget.dispose();
+    envTarget = next;
+    applyEnvLevel();
+  }
+  function applyEnvLevel() {
+    if (!envTarget) return;
+    scene.environmentIntensity = zone === "outside" ? .7 : .2 + .38 * envDaylight;
+  }
+
+  /* fine surface variation, computed from world position so every wall,
+     post and paving slab is different without any texture tiling */
+  var DETAIL_VERT = [
+    "#include <begin_vertex>",
+    "{ vec4 dwp = vec4(transformed, 1.0);",
+    "#ifdef USE_INSTANCING",
+    "  dwp = instanceMatrix * dwp;",
+    "#endif",
+    "  vDetailPos = (modelMatrix * dwp).xyz; }"
+  ].join("\n");
+  var DETAIL_NOISE = [
+    "varying vec3 vDetailPos;",
+    "uniform float detailAmt; uniform float detailGloss; uniform float detailScale;",
+    "float dHash(vec3 p){ p = fract(p * .3183099 + .1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }",
+    "float dNoise(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);",
+    "  return mix(mix(mix(dHash(i), dHash(i + vec3(1,0,0)), f.x), mix(dHash(i + vec3(0,1,0)), dHash(i + vec3(1,1,0)), f.x), f.y),",
+    "             mix(mix(dHash(i + vec3(0,0,1)), dHash(i + vec3(1,0,1)), f.x), mix(dHash(i + vec3(0,1,1)), dHash(i + vec3(1,1,1)), f.x), f.y), f.z); }",
+    "float dFbm(vec3 p){ return dNoise(p) * .5 + dNoise(p * 2.13 + 7.1) * .3 + dNoise(p * 5.7 + 3.3) * .2; }"
+  ].join("\n");
+  function addDetail(mat, amt, gloss, scale) {
+    if (mat.userData.detail || mat.onBeforeCompile !== THREE.Material.prototype.onBeforeCompile) return;
+    mat.userData.detail = true;
+    mat.onBeforeCompile = function (shader) {
+      shader.uniforms.detailAmt = { value: amt };
+      shader.uniforms.detailGloss = { value: gloss };
+      shader.uniforms.detailScale = { value: scale };
+      shader.vertexShader = "varying vec3 vDetailPos;\n" + shader.vertexShader.replace("#include <begin_vertex>", DETAIL_VERT);
+      shader.fragmentShader = DETAIL_NOISE + "\n" + shader.fragmentShader
+        .replace("#include <map_fragment>", "#include <map_fragment>\n float dField = dFbm(vDetailPos * detailScale);\n float dFine = dNoise(vDetailPos * detailScale * 9.0);\n diffuseColor.rgb *= 1.0 + (dField - .5) * detailAmt * 2.0 + (dFine - .5) * detailAmt * .7;")
+        .replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\n roughnessFactor = clamp(roughnessFactor + (dField - .5) * detailGloss * 2.0 + (dFine - .5) * detailGloss * .5, .04, 1.0);");
+    };
+    mat.customProgramCacheKey = function () { return "detail" + amt + "|" + gloss + "|" + scale; };
+    mat.needsUpdate = true;
+  }
+  var skipDetail = new Set(lecturerMats);
+  [interior, exterior].forEach(function (root) {
+    root.traverse(function (o) {
+      if (!o.isMesh || !o.material || Array.isArray(o.material)) return;
+      var m = o.material;
+      if (!m.isMeshStandardMaterial || m.transparent || m.alphaTest > 0 || skipDetail.has(m)) return;
+      if (m.emissiveMap && m.emissiveIntensity > .3) return;   /* lamps and glowing paper stay even */
+      if (m.metalness > .3) addDetail(m, .035, .09, .9);        /* gold and bronze: patina and handling */
+      else if (m.roughness > .85) addDetail(m, .09, .08, .35);  /* stone, plaster, earth */
+      else addDetail(m, .06, .1, .6);                           /* wood and lacquer */
+    });
+  });
+
+  /* softer, finer sun and lamp shadows */
+  key.shadow.mapSize.set(2048, 2048);
+  key.shadow.radius = 3;
+  if (key.shadow.map) { key.shadow.map.dispose(); key.shadow.map = null; }
+
+  /* the lens: multisampled HDR render, bloom, then tone mapping, then a
+     faint vignette and grain */
+  var post = null, bloomPass = null, lensPass = null;
+  try {
+    var pr = renderer.getPixelRatio();
+    /* phones get lighter multisampling and a smaller bloom buffer */
+    var small = window.matchMedia("(pointer: coarse)").matches && Math.min(window.innerWidth, window.innerHeight) < 900;
+    var hdr = new THREE.WebGLRenderTarget(window.innerWidth * pr, window.innerHeight * pr, { type: THREE.HalfFloatType, samples: small ? 2 : 4 });
+    post = new THREE.EffectComposer(renderer, hdr);
+    post.addPass(new THREE.RenderPass(scene, camera));
+    bloomPass = new THREE.UnrealBloomPass(new THREE.Vector2(window.innerWidth / (small ? 3 : 2), window.innerHeight / (small ? 3 : 2)), .3, .55, .86);
+    post.addPass(bloomPass);
+    post.addPass(new THREE.OutputPass());
+    lensPass = new THREE.ShaderPass({
+      uniforms: { tDiffuse: { value: null }, time: { value: 0 }, vignette: { value: .32 }, grain: { value: .018 } },
+      vertexShader: "varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
+      fragmentShader: [
+        "uniform sampler2D tDiffuse; uniform float time, vignette, grain; varying vec2 vUv;",
+        "float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }",
+        "void main(){",
+        "  vec4 c = texture2D(tDiffuse, vUv);",
+        "  vec2 d = vUv - .5; float v = 1.0 - vignette * smoothstep(.25, .85, dot(d, d) * 2.1);",
+        "  float n = h(vUv * 1000.0 + fract(time) * 61.0) - .5;",
+        "  c.rgb = c.rgb * v + n * grain * (1.0 - c.rgb * .6);",
+        "  gl_FragColor = c;",
+        "}"
+      ].join("\n")
+    });
+    post.addPass(lensPass);
+  } catch (e) { post = null; }
+  if (post) {
+    onResize();
+    if (reduced) lensPass.uniforms.grain.value = .01;
+  }
+  refreshEnv();
 
   /* ---------- merge static meshes ----------
      The hall is built from many small pieces (cushions, beads, ribs,
