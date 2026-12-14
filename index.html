@@ -9157,6 +9157,49 @@ function initHall() {
     var billow = new THREE.Points(geo, m); billow.renderOrder = 2; X.add(billow);
   })();
 
+  /* ---------- 浮島: small isles of jade float in the sky round the palace ----------
+     Each carries a little round pavilion with a golden roof, and a thin
+     fall of light streams from its rim down into the cloud sea. */
+  var floatIsles = [];
+  (function () {
+    var isleJade = std(0xf3f6ee, .32, .05, { emissive: new THREE.Color(0xfff1dc), emissiveIntensity: .34 });
+    var isleTop = std(0xffffff, 1, 0, { emissive: new THREE.Color(0xfff4e6), emissiveIntensity: .5 });
+    var isleCol = std(0xfdf8ef, .3, .05, { emissive: new THREE.Color(0xfff0d8), emissiveIntensity: .4 });
+    var spots = [[-35, 620, 150, 1.7], [28, 780, 210, 2.3], [70, 600, 120, 1.4], [115, 860, 190, 2.1], [160, 640, 140, 1.6], [205, 820, 230, 2.4], [250, 700, 110, 1.5], [300, 900, 200, 2.0], [335, 650, 170, 1.8]];
+    var fallPts = [], fallSeed = [];
+    spots.forEach(function (sp, n) {
+      var a = sp[0] * Math.PI / 180, x = Math.sin(a) * sp[1], z = 400 - Math.cos(a) * sp[1];
+      var g = new THREE.Group(); g.position.set(x, sp[2], z); g.scale.setScalar(sp[3]); g.rotation.y = rnd(0, 6.28);
+      lathe([[0, -44], [5, -38], [11, -28], [17, -17], [23, -8], [27, -2.5], [28.5, 0], [0, 0]], isleJade, g, 40);
+      cyl(28.2, 28.2, .8, isleTop, 0, .4, 0, g, 40);
+      cyl(9.5, 10, 1.4, isleCol, 0, 1.4, 0, g, 32);
+      for (var c = 0; c < 6; c++) {
+        var ca = c / 6 * Math.PI * 2;
+        cyl(.55, .65, 10, isleCol, Math.sin(ca) * 7.5, 7, Math.cos(ca) * 7.5, g, 10);
+      }
+      mesh(roofGeometry(9.5, 9.5, 6, 4.4, 1.2), goldRoof, 0, 12.4, 0, g);
+      ball(1.1, GOLD, 0, 17.6, 0, g, 1, 1.6, 1);
+      X.add(g);
+      floatIsles.push({ g: g, y: sp[2], ph: n * 1.7, sp: .15 + n % 3 * .05 });
+      /* a fall of light from the rim */
+      var ra = rnd(0, 6.28), rx = x + Math.sin(ra) * 27 * sp[3], rz = z + Math.cos(ra) * 27 * sp[3];
+      for (var f = 0; f < 70; f++) { fallPts.push(rx + rnd(-2, 2) * sp[3], sp[2], rz + rnd(-2, 2) * sp[3]); fallSeed.push(Math.random()); }
+    });
+    var fallGeo = new THREE.BufferGeometry();
+    fallGeo.setAttribute("position", new THREE.Float32BufferAttribute(fallPts, 3));
+    fallGeo.setAttribute("seed", new THREE.Float32BufferAttribute(fallSeed, 1));
+    var fallMat = new THREE.PointsMaterial({ map: fireTex, size: 14, color: 0xfff0c8, transparent: true, opacity: .5, depthWrite: false, blending: THREE.AdditiveBlending, fog: true });
+    fallMat.onBeforeCompile = function (shader) {
+      shader.uniforms.time = gardenTime;
+      shader.vertexShader = "uniform float time;\nattribute float seed;\nvarying float vF;\n" + shader.vertexShader.replace("#include <begin_vertex>",
+        "#include <begin_vertex>\n float fall = mod(seed * 140.0 + time * (16.0 + seed * 10.0), 140.0);\n transformed.y -= fall;\n vF = 1.0 - fall / 140.0;");
+      shader.fragmentShader = "varying float vF;\n" + shader.fragmentShader.replace("#include <premultiplied_alpha_fragment>",
+        "gl_FragColor.a *= vF;\n#include <premultiplied_alpha_fragment>");
+    };
+    fallMat.customProgramCacheKey = function () { return "islefall"; };
+    var falls = new THREE.Points(fallGeo, fallMat); falls.frustumCulled = false; falls.renderOrder = 5; X.add(falls);
+  })();
+
   /* nothing outside casts into the hall's baked shadow map */
   X.traverse(function (o) { if (o.isMesh) { o.castShadow = false; o.receiveShadow = false; } });
 
