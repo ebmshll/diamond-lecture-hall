@@ -62,8 +62,9 @@
     box-shadow: inset 0 0 0 1px #ffdd99, 0 0 12px #d6a65727;
   }
   #tools { right: var(--pad); gap: 12px; color: var(--ivory); }
-  #hallNav { position: absolute; left: var(--pad); top: calc(var(--top) + 60px); display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
-  #hallNavBtn { height: 34px; padding: 0 13px 0 10px; gap: 6px; border-radius: 30px; font-size: 13px; color: var(--ivory); }
+  #hallNav { position: absolute; left: var(--pad); top: calc(var(--top) + 60px); display: flex; flex-direction: column; align-items: flex-start; gap: 6px; z-index: 3; pointer-events: none; }
+  #hallNavBtn { height: 36px; padding: 0 14px 0 11px; gap: 6px; border-radius: 30px; font-size: 14px; color: #ffe3a8; border-color: #e3b46c99; }
+  #hallList[hidden] { display: none !important; }
   #hallNavBtn svg { width: 17px; height: 17px; }
   #hallNavBtn[aria-expanded=true] { color: #ffde98; border-color: #ffce80; }
   #hallList { display: flex; flex-direction: column; gap: 2px; padding: 5px; border-radius: 16px; pointer-events: auto;
@@ -71,7 +72,9 @@
   #hallList button { justify-content: flex-start; height: 28px; padding: 0 12px; border-radius: 20px; font-size: 13px; letter-spacing: .06em; color: #eddcc0; white-space: nowrap; }
   #hallList button:hover { background: #daaa6222; }
   #hallList button[aria-current=true] { color: #301d10; background: linear-gradient(110deg,#edcc90 4%,#f4daa5 47%,#d8ae6a); }
-  @media (max-width: 700px) { #hallNav { top: calc(var(--top) + 46px); } #hallNavBtn span { display: none; } #hallNavBtn { width: 34px; padding: 0; } }
+  @media (max-width: 665px) and (min-height: 541px) { #hallNav { top: calc(var(--top) + 112px); } #toast, #err { top: calc(var(--top) + 156px) !important; } }
+  @media (max-height: 540px) { #hallNav { top: calc(var(--top) + 48px); } #hallNavBtn { height: 32px; font-size: 13px; } }
+  @media (max-height: 540px) and (max-width: 424px) { #hallNav { top: calc(var(--top) + 92px); } }
   #zoneFade { position: fixed; inset: 0; background: #0d0805; opacity: 0; pointer-events: none; z-index: 2; }
   @media (max-width: 1180px) { #views button { width: clamp(104px,9.4vw,126px); gap: 6px; font-size: 14px; } }
   #tools button, #restore { width: 44px; height: 44px; border-radius: 50%; }
@@ -123,7 +126,13 @@
   }
   #pad::before, #pad::after { content: ""; position: absolute; width: 17%; height: 17%; border: 1px solid #d4ab69a6; transform: rotate(45deg); }
   #pad::after { width: 6%; height: 6%; background: var(--gold); }
-  #pad button { position: absolute; width: 36%; height: 36%; border-radius: 50%; color: #f9dda6; touch-action:none; }
+  #pad button { position: absolute; width: 36%; height: 36%; border-radius: 50%; color: #f9dda6; touch-action:none; pointer-events: none; }
+  #pad { cursor: grab; }
+  #knob { position: absolute; width: 38%; height: 38%; border-radius: 50%; pointer-events: none;
+    background: radial-gradient(circle at 40% 35%, #f6d898 0, #c89a52 46%, #6d4a24 100%); opacity: .0;
+    box-shadow: 0 0 0 1px #ffe2a4aa, 0 4px 14px #0008; transition: opacity .2s, transform .08s linear; }
+  #pad.active #knob { opacity: .92; transition: opacity .2s; }
+  #pad.active { border-color: #ffd890; }
   #pad button svg { width: 22px; height: 22px; stroke-width: 1.8; }
   [data-move=fwd] { top: 1%; } [data-move=left] { left: 1%; } [data-move=right] { right: 1%; } [data-move=back] { bottom: 1%; }
   [data-move=left] svg { transform: rotate(-90deg); } [data-move=right] svg { transform: rotate(90deg); } [data-move=back] svg { transform: rotate(180deg); }
@@ -366,6 +375,65 @@
     }
   }
 
+
+  /* ---------- calmer interface (介面精簡) ----------
+     Fewer, quieter pieces around the picture: the hall name at top left is
+     the way to switch halls, the four ways of visiting sit in one slim pill,
+     the display options fold into one button, the offerings shrink to a low
+     dock, the player starts folded, and the dark bands at top and bottom
+     are lighter so the scene carries the page. */
+  :root { --glass: linear-gradient(155deg, rgba(38,24,15,.66), rgba(16,10,8,.72)); --rim: rgba(224,179,106,.3); }
+  #shade { background: linear-gradient(to bottom, rgba(10,5,3,.5), transparent 14% 82%, rgba(8,5,4,.55)); }
+  #brand { display: none; }
+  #hallNav { top: var(--top); }
+  #hallNavBtn { height: 42px; padding: 0 14px 0 9px; gap: 8px; font-size: 16px; letter-spacing: .14em; font-weight: 600; color: #f8dda7; border-color: var(--rim); }
+  #hallNavBtn svg { width: 24px; height: 24px; color: var(--gold); }
+  #hallNavBtn .chev { width: 14px; height: 14px; margin-left: -2px; opacity: .75; transition: transform .3s var(--ease); }
+  #hallNavBtn[aria-expanded=true] .chev { transform: rotate(180deg); }
+  #hallList { min-width: 150px; }
+  #hallList button { height: 34px; font-size: 14px; }
+  #views { height: 42px; padding: 3px; }
+  #views button { width: auto; padding: 0 15px; font-size: 14px; font-weight: 500; gap: 6px; }
+  #views button svg { width: 18px; height: 18px; }
+  #tools { flex-direction: column; align-items: flex-end; height: auto; gap: 8px; }
+  #tools > button:not(#moreBtn) { display: none; }
+  #tools.open > button { display: inline-flex; }
+  #tools #labelBtn span { display: none; }
+  #tools #labelBtn { width: 44px; padding: 0; }
+  #moreBtn[aria-expanded=true] { color: #ffde98; border-color: #ffce80; }
+  #offerings { height: 70px; padding: 3px 8px; border-radius: 26px; background: var(--glass); }
+  #offerings::before { display: none; }
+  #offerings button { width: clamp(58px,4.8vw,74px); gap: 3px; font-size: 13px; letter-spacing: .12em; }
+  #offerings svg { width: 25px; height: 25px; }
+  #offerings #bowBtn { width: clamp(64px,5.4vw,82px); }
+  #bowBtn span { width: 42px; height: 42px; margin-top: -14px; margin-bottom: 1px; }
+  #bowBtn span svg { width: 28px; height: 28px; }
+  #pad { --size: clamp(104px,8vw,126px); background: radial-gradient(#28181066 18%,#100a07a6 76%); border-color: #eac18455; }
+  #hint { display: none !important; }
+  #player { padding: 12px 16px 13px; }
+  @media (max-width: 1010px) { #views button { padding: 0 11px; } }
+  @media (max-width: 665px) and (min-height: 541px) {
+    #hallNav { top: var(--top); }
+    #hallNavBtn { height: 38px; font-size: 15px; }
+    #views { top: calc(var(--top) + 50px); height: 40px; left: 50%; }
+    #views button { width: auto; padding: 0 10px; font-size: 13px; }
+    #toast, #err { top: calc(var(--top) + 100px) !important; }
+    #offerings { height: 62px; width: auto; }
+    #offerings button { width: 56px; font-size: 12px; }
+    #offerings #bowBtn { width: 62px; }
+    #offerings button > svg { width: 22px; height: 22px; }
+    #bowBtn span { width: 38px; height: 38px; margin-top: -10px; }
+    #player, #moveWrap { bottom: calc(var(--bottom) + 76px); }
+    #pad { --size: 104px; }
+  }
+  @media (max-height: 540px) {
+    #hallNav { top: var(--top); }
+    #hallNavBtn { height: 36px; font-size: 14px; }
+    #views { height: 36px; }
+    #views button { padding: 0 9px; font-size: 12px; }
+    #offerings { height: 56px; }
+  }
+  @media (max-height: 540px) and (max-width: 424px) { #hallNav { top: var(--top); } }
 </style>
 </head>
 <body>
@@ -392,18 +460,21 @@
   <header id="brand"><svg aria-hidden="true"><use href="#lotus"/></svg><h1>金剛講堂</h1></header>
   <nav id="views" class="glass" aria-label="參禮方式">
     <button type="button" id="walkBtn" aria-pressed="true">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="13.5" cy="4" r="2"/><path d="m5.5 12.8 1.4-3.7L12 7l3 4 4 1m-7-5-2 7 4.7 2.5 1.5 5M10 14l-1.5 4-4 3.2"/></svg>步行模式
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="13.5" cy="4" r="2"/><path d="m5.5 12.8 1.4-3.7L12 7l3 4 4 1m-7-5-2 7 4.7 2.5 1.5 5M10 14l-1.5 4-4 3.2"/></svg>步行
     </button>
     <button type="button" id="frontBtn" aria-pressed="false">
-      <svg aria-hidden="true" style="stroke-width:2.7"><use href="#lotus"/></svg>佛前禮佛
+      <svg aria-hidden="true" style="stroke-width:2.7"><use href="#lotus"/></svg>禮佛
     </button>
     <button type="button" id="sitBtn" aria-pressed="false">
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="4.5" r="2.4"/><path d="M2 15c5-.8 4-6.2 10-6.2S17 14.2 22 15M8 14l3 3h2l3-3M9 16.5c-5-1.8-8 .5-6.5 2.1C5 22 15 21 19 20c3.5-.9 3.9-4.9-2-4m-2.5 1-7 3"/></svg>靜坐
     </button>
     <button type="button" id="gardenBtn" aria-pressed="false" title="走出殿門，到竹林蓮池">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 9.5c4-.6 7-2.6 10-5.5 3 2.9 6 4.9 10 5.5M5 9v11M19 9v11M3 20h18M9 20v-6h6v6M7 12.5h10"/></svg>殿外庭園</button>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 9.5c4-.6 7-2.6 10-5.5 3 2.9 6 4.9 10 5.5M5 9v11M19 9v11M3 20h18M9 20v-6h6v6M7 12.5h10"/></svg>庭園</button>
   </nav>
   <nav id="tools" aria-label="顯示選項">
+    <button type="button" class="glass" id="moreBtn" aria-label="更多選項" title="更多選項" aria-expanded="false">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/></svg>
+    </button>
     <button type="button" class="glass" id="timeBtn" aria-label="殿內光影" title="殿內光影" aria-controls="timeMenu" aria-expanded="false">
       <svg viewBox="0 0 24 24" aria-hidden="true"><g class="sun"><circle cx="12" cy="12" r="4.2"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5M17.5 17.5 19 19M5 19l1.5-1.5M17.5 6.5 19 5"/></g><path class="moon" d="M20.8 14.4A9.1 9.1 0 0 1 9.6 3.2a9.1 9.1 0 1 0 11.2 11.2Z"/></svg>
     </button>
@@ -416,8 +487,8 @@
     </button>
   </nav>
   <nav id="hallNav" aria-label="切換講堂">
-    <button type="button" class="glass" id="hallNavBtn" aria-expanded="false" aria-controls="hallList" title="切換講堂">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 9.5c4-.6 7-2.6 10-5.5 3 2.9 6 4.9 10 5.5M5 9v11M19 9v11M3 20h18M9 20v-6h6v6"/></svg><span>諸殿</span>
+    <button type="button" class="glass" id="hallNavBtn" aria-expanded="false" aria-controls="hallList" title="切換講堂" aria-label="切換講堂">
+      <svg aria-hidden="true"><use href="#lotus"/></svg><span id="hallNavName">金剛講堂</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
     </button>
     <div id="hallList" class="glass" hidden></div>
   </nav>
@@ -450,10 +521,12 @@
       <button type="button" data-move="left" aria-label="向左"><svg aria-hidden="true"><use href="#up"/></svg></button>
       <button type="button" data-move="back" aria-label="向後"><svg aria-hidden="true"><use href="#up"/></svg></button>
       <button type="button" data-move="right" aria-label="向右"><svg aria-hidden="true"><use href="#up"/></svg></button>
+      <i id="knob" aria-hidden="true"></i>
     </div>
     <div id="hint">
       <span><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5.5" y="2" width="13" height="20" rx="6.5"/><path d="M12 6v4"/></svg>拖曳環顧</span>
-      <span><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="1" y="5" width="22" height="14" rx="2.5"/><path d="M5 9h.1M8.5 9h.1M12 9h.1M15.5 9h.1M19 9h.1M5 12h.1M8.5 12h.1M12 12h.1M15.5 12h.1M19 12h.1M8 15.4h8"/></svg>WASD 移動</span>
+      <span><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="1" y="5" width="22" height="14" rx="2.5"/><path d="M5 9h.1M8.5 9h.1M12 9h.1M15.5 9h.1M19 9h.1M5 12h.1M8.5 12h.1M12 12h.1M15.5 12h.1M19 12h.1M8 15.4h8"/></svg>WASD 移動 · Shift 快走</span>
+      <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6-5.4-6-10a6 6 0 0 1 12 0c0 4.6-6 10-6 10Z"/><circle cx="12" cy="11" r="2.2"/></svg>雙擊地面前往</span>
     </div>
   </div>
   <nav id="offerings" class="glass" aria-label="禮佛與供養">
@@ -7058,7 +7131,7 @@ function initHall() {
   el.addEventListener("pointerdown", function (e) {
     if (lookingUp) {returnFromCeiling();return;}
     if (mode === "sit" || bowT >= 0) return;
-    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, t: performance.now() });
     el.setPointerCapture(e.pointerId);
     camAnim = null;
   });
@@ -7066,7 +7139,7 @@ function initHall() {
     if (!pointers.has(e.pointerId)) return;
     var prev = pointers.get(e.pointerId);
     var dx = e.clientX - prev.x, dy = e.clientY - prev.y;
-    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY, sx: prev.sx, sy: prev.sy, t: prev.t });
     if (pointers.size === 2) {
       var pts = Array.from(pointers.values());
       var d = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
@@ -7079,12 +7152,22 @@ function initHall() {
     view.yaw -= dx * 0.0042;
     view.pitch -= dy * 0.0036;
   });
-  function endPointer(e) { pointers.delete(e.pointerId); if (pointers.size < 2) lastPinch = 0; }
+  var lastTap = null;
+  function endPointer(e) {
+    var p = pointers.get(e.pointerId), multi = pointers.size > 1;
+    pointers.delete(e.pointerId); if (pointers.size < 2) lastPinch = 0;
+    if (!p || multi || e.type !== "pointerup") return;
+    var now = performance.now(), still = Math.hypot(e.clientX - p.sx, e.clientY - p.sy) < 10 && now - p.t < 350;
+    if (!still) { lastTap = null; return; }
+    if (lastTap && now - lastTap.t < 420 && Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < 40) {
+      lastTap = null; walkToScreen(e.clientX, e.clientY);
+    } else lastTap = { t: now, x: e.clientX, y: e.clientY };
+  }
   el.addEventListener("pointerup", endPointer);
   el.addEventListener("pointercancel", endPointer);
   el.addEventListener("wheel", function (e) {
     e.preventDefault();
-    if (mode === "walk") moveStep(e.deltaY > 0 ? "back" : "fwd", 1.6);
+    if (mode === "walk") { walkTarget = null; moveStep(e.deltaY > 0 ? "back" : "fwd", zone === "outside" ? 4.5 : 1.6); }
   }, { passive: false });
 
   /* movement (pad buttons + keys), relative to where the visitor faces */
@@ -7095,46 +7178,113 @@ function initHall() {
   function moveStep(dir, amount) {
     if (mode !== "walk") return;
     amount = amount || 1.1;
+    var fx = -Math.sin(walk.yaw), fz = -Math.cos(walk.yaw), rx = Math.cos(walk.yaw), rz = -Math.sin(walk.yaw);
+    if (dir === "fwd") moveBy(fx * amount, fz * amount);
+    if (dir === "back") moveBy(-fx * amount, -fz * amount);
+    if (dir === "right") moveBy(rx * amount, rz * amount);
+    if (dir === "left") moveBy(-rx * amount, -rz * amount);
+  }
+  /* every way of walking (keys, pad, wheel, pinch, double tap) ends here */
+  function moveBy(vx, vz) {
+    if (mode !== "walk" || (!vx && !vz)) return;
     var moveFrom = walk.pos.clone();
-    var fwd = new THREE.Vector3(-Math.sin(walk.yaw), 0, -Math.cos(walk.yaw));
-    var right = new THREE.Vector3(Math.cos(walk.yaw), 0, -Math.sin(walk.yaw));
-    if (dir === "fwd") walk.pos.addScaledVector(fwd, amount);
-    if (dir === "back") walk.pos.addScaledVector(fwd, -amount);
-    if (dir === "right") walk.pos.addScaledVector(right, amount);
-    if (dir === "left") walk.pos.addScaledVector(right, -amount);
+    walk.pos.x += vx; walk.pos.z += vz;
+    var forwardish = (vx * -Math.sin(walk.yaw) + vz * -Math.cos(walk.yaw)) > 0 || !!walkTarget;
     if (zone === "outside") {
       /* back through the open doors into the hall */
-      if (walk.pos.z < gardenBounds.minZ && Math.abs(walk.pos.x) < 9) { enterHall("jingang"); return; }
+      if (walk.pos.z < gardenBounds.minZ && Math.abs(walk.pos.x) < 9) { walkTarget = null; enterHall("jingang"); return; }
       gardenMove(walk.pos, moveFrom);
-      if (dir === "fwd") { var atDoor = hallAtDoor(walk.pos.x, walk.pos.z); if (atDoor) enterHall(atDoor.id); }
+      if (forwardish) { var atDoor = hallAtDoor(walk.pos.x, walk.pos.z); if (atDoor) { walkTarget = null; enterHall(atDoor.id); } }
       return;
     }
     /* out through the front doors into the garden */
-    if (walk.pos.z > hall.frontZ - 3.05 && Math.abs(walk.pos.x) < 9 && dir !== "turnL" && dir !== "turnR") { enterZone("outside"); return; }
+    if (walk.pos.z > hall.frontZ - 3.05 && Math.abs(walk.pos.x) < 9) { walkTarget = null; enterZone("outside"); return; }
     collide(walk.pos);
     updateEyeHeight();
   }
+  /* walking speed: a calm pace in the hall, a brisker one across the hills,
+     faster still with Shift held or the pad pushed to its rim */
+  var running = false, joy = null, walkTarget = null;
+  function walkSpeed() { return (zone === "outside" ? 36 : 14) * (running ? 2.3 : 1); }
+  window.addEventListener("keydown", function (e) { if (e.key === "Shift") running = true; });
+  window.addEventListener("keyup", function (e) { if (e.key === "Shift") running = false; });
+  window.addEventListener("blur", function () { running = false; });
+  /* the round pad is a joystick: press anywhere on it and slide */
+  var padEl = document.getElementById("pad"), knobEl = document.getElementById("knob");
+  function setJoy(e) {
+    var r = padEl.getBoundingClientRect(), R = r.width / 2;
+    var x = (e.clientX - r.left - R) / R, y = (e.clientY - r.top - R) / R, m = Math.hypot(x, y);
+    if (m > 1) { x /= m; y /= m; m = 1; }
+    joy = { x: x, y: y, m: m };
+    if (knobEl) knobEl.style.transform = "translate(" + (x * R * .62) + "px," + (y * R * .62) + "px)";
+  }
+  function endJoy() { joy = null; if (knobEl) knobEl.style.transform = ""; padEl.classList.remove("active"); }
+  if (padEl) {
+    padEl.addEventListener("pointerdown", function (e) {
+      e.preventDefault(); walkTarget = null;
+      if (mode !== "walk") return;
+      padEl.setPointerCapture(e.pointerId); padEl.classList.add("active"); setJoy(e);
+    });
+    padEl.addEventListener("pointermove", function (e) { if (joy) setJoy(e); });
+    ["pointerup", "pointercancel", "lostpointercapture"].forEach(function (ev) { padEl.addEventListener(ev, endJoy); });
+  }
+  function joyStep(dt) {
+    if (!joy || joy.m < .12 || mode !== "walk") return;
+    var k = (joy.m - .12) / .88, sp = walkSpeed() * (k > .9 ? 1.9 : .3 + k * 1.1) * dt;
+    var fx = -Math.sin(walk.yaw), fz = -Math.cos(walk.yaw), rx = Math.cos(walk.yaw), rz = -Math.sin(walk.yaw);
+    moveBy((fx * -joy.y + rx * joy.x) * sp, (fz * -joy.y + rz * joy.x) * sp);
+    /* steering: pushing sideways also turns gently, so one thumb can walk a path */
+    walk.yaw -= joy.x * Math.abs(joy.x) * dt * .9;
+  }
+  /* double tap or double click on the ground: walk there by yourself */
+  var tapRay = new THREE.Raycaster(), tapNdc = new THREE.Vector2();
+  function groundUnder(x, z) { return zone === "outside" ? gardenGround(x, z) : 0; }
+  function walkToScreen(cx, cy) {
+    if (mode !== "walk") return;
+    var r = el.getBoundingClientRect();
+    tapNdc.set((cx - r.left) / r.width * 2 - 1, -((cy - r.top) / r.height) * 2 + 1);
+    tapRay.setFromCamera(tapNdc, camera);
+    var o = tapRay.ray.origin, d = tapRay.ray.direction;
+    if (d.y > -0.015) { say("請點地面"); return; }
+    var gy = groundUnder(o.x, o.z), t = 0;
+    for (var i = 0; i < 5; i++) { t = (gy - o.y) / d.y; gy = groundUnder(o.x + d.x * t, o.z + d.z * t); }
+    var maxD = zone === "outside" ? 420 : 140, flat = Math.hypot(d.x * t, d.z * t);
+    if (flat > maxD) t *= maxD / flat;
+    walkTarget = { x: o.x + d.x * t, z: o.z + d.z * t, stuck: 0 };
+    say("前往");
+  }
+  function targetStep(dt) {
+    if (!walkTarget || mode !== "walk") return;
+    var dx = walkTarget.x - walk.pos.x, dz = walkTarget.z - walk.pos.z, dist = Math.hypot(dx, dz);
+    if (dist < 2.2) { walkTarget = null; return; }
+    var sp = Math.min(dist, walkSpeed() * 1.5 * dt), bx = walk.pos.x, bz = walk.pos.z;
+    /* turn to face the way you walk */
+    var want = Math.atan2(-dx, -dz), diff = Math.atan2(Math.sin(want - walk.yaw), Math.cos(want - walk.yaw));
+    walk.yaw += diff * Math.min(1, dt * 3.2);
+    moveBy(dx / dist * sp, dz / dist * sp);
+    if (!walkTarget) return;
+    var moved = Math.hypot(walk.pos.x - bx, walk.pos.z - bz);
+    walkTarget.stuck = moved < sp * .25 ? walkTarget.stuck + dt : 0;
+    if (walkTarget.stuck > .5) walkTarget = null;
+  }
   document.querySelectorAll("[data-move]").forEach(function (btn) {
     var dir = btn.getAttribute("data-move");
-    btn.addEventListener("pointerdown", function (e) { e.preventDefault(); held[dir] = true; moveStep(dir, 0.7); });
-    ["pointerup", "pointerleave", "pointercancel"].forEach(function (ev) {
-      btn.addEventListener(ev, function () { held[dir] = false; });
-    });
-    btn.addEventListener("click", function () { moveStep(dir, 0.5); });
+    /* the pad steers by touch; the arrows still answer the keyboard */
+    btn.addEventListener("click", function (e) { if (e.detail === 0) moveStep(dir, 3); });
   });
   var keyMap = { KeyW: "fwd", ArrowUp: "fwd", KeyS: "back", ArrowDown: "back",
                  KeyA: "left", ArrowLeft: "left", KeyD: "right", ArrowRight: "right",
                  KeyQ: "turnL", KeyE: "turnR" };
   window.addEventListener("keydown", function (e) {
     if (openPanel || lookingUp || e.target.closest("input,select,textarea") || mode === "sit" || bowT >= 0) return;
-    if (keyMap[e.code]) { held[keyMap[e.code]] = true; e.preventDefault(); }
+    if (keyMap[e.code]) { held[keyMap[e.code]] = true; walkTarget = null; e.preventDefault(); }
   });
   window.addEventListener("keyup", function (e) { if (keyMap[e.code]) held[keyMap[e.code]] = false; });
   /* If the window loses focus while a key or pad button is held (switching
      apps, a notification, the tab going to the background), the matching
      keyup / pointerup never arrives and the visitor would keep walking on
      their own. Let go of everything instead. */
-  function releaseHeld() { for (var k in held) held[k] = false; }
+  function releaseHeld() { for (var k in held) held[k] = false; walkTarget = null; if (typeof endJoy === "function" && joy) endJoy(); }
   window.addEventListener("blur", releaseHeld);
   document.addEventListener("visibilitychange", function () { if (document.hidden) releaseHeld(); });
 
@@ -7383,9 +7533,23 @@ function initHall() {
     playerToggle.setAttribute("aria-expanded", String(!collapsed));
   }
   playerToggle.addEventListener("click", function () { collapsePlayer(!player.classList.contains("collapsed")); });
-  var compact = window.matchMedia("(max-width: 875px), (max-height: 540px)");
-  collapsePlayer(compact.matches);
-  compact.addEventListener("change", function () { collapsePlayer(compact.matches); });
+  /* the player starts folded so the picture stays open; one tap unfolds it */
+  collapsePlayer(true);
+  /* display options fold behind one button */
+  var toolsNav = document.getElementById("tools"), moreBtn = document.getElementById("moreBtn");
+  if (moreBtn) {
+    moreBtn.addEventListener("click", function (e) {
+      e.stopPropagation();
+      var open = !toolsNav.classList.contains("open");
+      toolsNav.classList.toggle("open", open); moreBtn.setAttribute("aria-expanded", String(open));
+    });
+    document.addEventListener("pointerdown", function (e) {
+      if (toolsNav.classList.contains("open") && !(e.target.closest && e.target.closest("#tools, .popover"))) {
+        toolsNav.classList.remove("open"); moreBtn.setAttribute("aria-expanded", "false");
+      }
+    }, true);
+  }
+  setTimeout(function () { say(matchMedia("(hover: none)").matches ? "拖曳畫面環顧 · 按住圓盤移動 · 輕點兩下前往" : "拖曳環顧 · WASD 移動 · 雙擊地面前往"); }, 2600);
 
 
   /* ---------- resize + loop ---------- */
@@ -7427,8 +7591,9 @@ function initHall() {
     try {
       updateDaylight(nowMs);
       /* held movement */
-      var speed = 13;
+      var speed = walkSpeed();
       for (var dir in held) if (held[dir]) moveStep(dir, speed * dt);
+      joyStep(dt); targetStep(dt);
       if (held.turnL) currentView().yaw += dt * 1.25;
       if (held.turnR) currentView().yaw -= dt * 1.25;
 
@@ -8869,7 +9034,7 @@ function initHall() {
     lastHour = -1; nextLighting = 0;
     refreshEnv();
     gardenBtn.setAttribute("aria-pressed", String(outside));
-    gardenBtn.lastChild.textContent = outside ? "回到殿內" : "殿外庭園";
+    gardenBtn.lastChild.textContent = outside ? "回殿" : "庭園";
     document.body.classList.toggle("garden", outside);
     releaseHeld();
     if (zoneFade && !reduced) {
@@ -8895,6 +9060,8 @@ function initHall() {
   var HALL_SHORT = { jingang: "金剛經", amituo: "阿彌陀經", wuliangshou: "無量壽經", linzhong: "臨終須知", shishan: "十善業道", liuhe: "六和敬", dizang: "地藏經", bazheng: "八正道" };
   function setHallNav(open) { if (!hallList) return; hallList.hidden = !open; hallNavBtn.setAttribute("aria-expanded", String(open)); }
   function markHallNav() {
+    var nm = document.getElementById("hallNavName");
+    if (nm) nm.textContent = hallById(currentHallId).plaque;
     if (!hallList) return;
     hallBtns.forEach(function (b) { b.setAttribute("aria-current", String(b.hallId === currentHallId)); });
   }
@@ -8905,7 +9072,10 @@ function initHall() {
       b.addEventListener("click", function () { setHallNav(false); enterHall(h.id); });
       hallList.appendChild(b);
     });
-    hallNavBtn.addEventListener("click", function () { setHallNav(hallList.hidden); });
+    hallNavBtn.addEventListener("click", function (e) { e.stopPropagation(); setHallNav(hallList.hidden); });
+    document.addEventListener("pointerdown", function (e) {
+      if (!hallList.hidden && !(e.target.closest && e.target.closest("#hallNav"))) setHallNav(false);
+    }, true);
     markHallNav();
   }
   function enterHall(id) {
@@ -8915,7 +9085,17 @@ function initHall() {
     markHallNav();
     setPlaque(h.plaque); setSutraPage(h.opening);
     if (window.__setHallAudio) window.__setHallAudio(h);
-    if (zone === "inside") say("來到" + h.plaque);
+    if (zone === "inside") {
+      if (mode === "walk") { walk.pos.set(0, 10.5, hall.frontZ - 7); walk.yaw = 0; walk.pitch = .08; camAnim = null; applyCamera(); }
+      if (zoneFade && !reduced) {
+        zoneFade.style.transition = "none"; zoneFade.style.opacity = "1";
+        requestAnimationFrame(function () { requestAnimationFrame(function () {
+          zoneFade.style.transition = "opacity .7s ease"; zoneFade.style.opacity = "0";
+        }); });
+      }
+      if (window.__applyHallTheme) window.__applyHallTheme(h.id);
+      say("來到" + h.plaque);
+    }
     else enterZone("inside");
   }
   /* standing at a garden hall's doors takes you in */
