@@ -9040,6 +9040,69 @@ function initHall() {
     var banks = new THREE.Points(bankGeo, bankMat); banks.frustumCulled = false; banks.renderOrder = 1; X.add(banks);
   })();
 
+  /* ---------- the palace gate, a colonnade of light and floating lotus lamps ---------- */
+  (function () {
+    var jadeCol = std(0xf6f4ec, .3, .05, { emissive: new THREE.Color(0xfff0d8), emissiveIntensity: .4 });
+    var lightGold = std(0xf3cf7a, .3, .6, { emissive: new THREE.Color(0xffc860), emissiveIntensity: .55 });
+    /* 天宮之門: a three-bay jade gateway with golden roofs where the path leaves the terrace */
+    var gp = { x: 24, z: 292, rot: Math.atan2(-16, 80) };
+    var gate = new THREE.Group(); gate.position.set(gp.x, 0, gp.z); gate.rotation.y = gp.rot; X.add(gate);
+    [-18, -7, 7, 18].forEach(function (lx) {
+      var hgt = Math.abs(lx) > 10 ? 24 : 32;
+      cyl(1.1, 1.3, hgt, jadeCol, lx, hgt / 2, 0, gate, 16);
+      cyl(2.2, 2.4, 1.4, lightGold, lx, .7, 0, gate, 16);
+      ball(1.3, lightGold, lx, hgt + .8, 0, gate);
+      var w = gate.localToWorld(new THREE.Vector3(lx, 0, 0)); extraPosts.push([w.x, w.z, 1.8]);
+    });
+    box(16, 2.2, 2.6, lightGold, 0, 30.6, 0, gate); box(12, 1.4, 2.2, jadeCol, -12.5, 22.6, 0, gate); box(12, 1.4, 2.2, jadeCol, 12.5, 22.6, 0, gate);
+    var plq = panel(11, 3.4, plaqueMat("淨土天宮"), 0, 27.4, 1.4, gate);
+    var plqB = panel(11, 3.4, plaqueMat("淨土天宮"), 0, 27.4, -1.4, gate); plqB.rotation.y = Math.PI;
+    mesh(roofGeometry(10.5, 3.6, 7, 3.4, 1.2), goldRoof, 0, 32, 0, gate);
+    mesh(roofGeometry(7.5, 3, 4.6, 2.6, 1), goldRoof, -12.5, 24.2, 0, gate);
+    mesh(roofGeometry(7.5, 3, 4.6, 2.6, 1), goldRoof, 12.5, 24.2, 0, gate);
+    glowSpots.push(gp.x, 34, gp.z);
+
+    /* a colonnade of light: golden arcs over the paths every so often */
+    var arcGeo = new THREE.TorusGeometry(8.5, .22, 8, 40, Math.PI);
+    var arcMat = std(0xffe6a8, .4, .3, { emissive: new THREE.Color(0xffd27a), emissiveIntensity: 1.2 });
+    var arcs = new THREE.InstancedMesh(arcGeo, arcMat, 120), an = 0, last = null, m4 = new THREE.Matrix4(), q = new THREE.Quaternion();
+    for (var i = 2; i < pathPts.length - 2 && an < 120; i += 9) {
+      var p0 = pathPts[i];
+      if (last && Math.hypot(p0[0] - last[0], p0[1] - last[1]) < 30) continue;
+      if (Math.abs(p0[0]) < 112 && p0[1] < 140) continue;
+      var near = false;
+      for (var k = 1; k < SUTRA_HALLS.length; k++) if (Math.hypot(p0[0] - SUTRA_HALLS[k].door.x, p0[1] - SUTRA_HALLS[k].door.z) < 22) near = true;
+      if (near || Math.hypot(p0[0] - gp.x, p0[1] - gp.z) < 30) continue;
+      var a = pathPts[i - 2], b = pathPts[i + 2], yaw = Math.atan2(b[0] - a[0], b[1] - a[1]);
+      q.setFromEuler(new THREE.Euler(0, yaw + Math.PI / 2, 0));
+      m4.compose(new THREE.Vector3(p0[0], 0, p0[1]), q, new THREE.Vector3(1, 1.25, 1));
+      arcs.setMatrixAt(an++, m4); last = p0;
+    }
+    arcs.count = an; arcs.instanceMatrix.needsUpdate = true; X.add(arcs);
+
+    /* lotus lamps drifting over the sea of cloud */
+    var lotusTex = canvasTex(128, 128, function (g, w, h) {
+      var gr = g.createRadialGradient(w / 2, h * .6, 2, w / 2, h * .6, w * .5);
+      gr.addColorStop(0, "rgba(255,220,160,.9)"); gr.addColorStop(1, "rgba(255,200,140,0)");
+      g.fillStyle = gr; g.fillRect(0, 0, w, h);
+      lotusFlower(g, w / 2, h * .66, w * .36, "#ffe6ee", "#f6a2bc");
+    });
+    var lampPts = [];
+    for (var l = 0; l < 220; l++) {
+      var lx = rnd(-500, 500), lz = rnd(100, 820);
+      if (Math.abs(lx) < 90 && lz < 140) continue;
+      lampPts.push(lx, rnd(5, 26), lz);
+    }
+    var lampGeo = new THREE.BufferGeometry(); lampGeo.setAttribute("position", new THREE.Float32BufferAttribute(lampPts, 3));
+    var lampMat = new THREE.PointsMaterial({ map: lotusTex, size: 7, transparent: true, depthWrite: false, fog: true });
+    lampMat.onBeforeCompile = function (shader) {
+      shader.uniforms.time = gardenTime;
+      shader.vertexShader = "uniform float time;\n" + shader.vertexShader.replace("#include <begin_vertex>",
+        "#include <begin_vertex>\n transformed.y += sin(time * .5 + position.x * .07 + position.z * .03) * 2.2;\n transformed.x += sin(time * .07 + position.z * .01) * 6.0;");
+    };
+    var lamps = new THREE.Points(lampGeo, lampMat); lamps.renderOrder = 5; X.add(lamps);
+  })();
+
   /* nothing outside casts into the hall's baked shadow map */
   X.traverse(function (o) { if (o.isMesh) { o.castShadow = false; o.receiveShadow = false; } });
 
