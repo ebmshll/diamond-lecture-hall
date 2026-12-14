@@ -8893,7 +8893,8 @@ function initHall() {
     for (var i = 6; i < pathPts.length; i += 7) {
       var a = pathPts[Math.max(0, i - 1)], b = pathPts[Math.min(pathPts.length - 1, i + 1)];
       var tx = b[0] - a[0], tz = b[1] - a[1], tl = Math.hypot(tx, tz) || 1, side = (i / 7) % 2 ? 1 : -1;
-      var x = pathPts[i][0] - tz / tl * 13 * side, z = pathPts[i][1] + tx / tl * 13 * side;
+      var x = pathPts[i][0] - tz / tl * 21 * side, z = pathPts[i][1] + tx / tl * 21 * side;
+      if (Math.hypot(x - 24, z - 292) < 80) continue; /* keep the great gateway clear */
       if (!groveClear(x, z) && nearPath(x, z, 9)) {
         /* groveClear refuses spots by the path; we want those, so test the rest by hand */
         var ok = !(inPond(x, z, -.15) || inLake(x, z, -6)) && Math.hypot(x - hill.x, z - hill.z) > hill.r + 6 && !(Math.abs(x) < 112 && z < 140) && !nearPath(x, z, 8);
@@ -8903,8 +8904,9 @@ function initHall() {
         }
         if (!ok) continue;
       } else if (!groveClear(x, z)) continue;
-      if (placed.some(function (q) { return Math.hypot(q[0] - x, q[1] - z) < 40; })) continue;
-      placed.push([x, z]); jewelTree(x, z, rnd(.85, 1.15));
+      if (placed.some(function (q) { return Math.hypot(q[0] - x, q[1] - z) < 62; })) continue;
+      /* full-grown trees, seven to eight metres tall */
+      placed.push([x, z]); jewelTree(x, z, rnd(2.3, 2.9));
     }
   })();
 
@@ -9070,13 +9072,17 @@ function initHall() {
     var lightGold = std(0xf3cf7a, .3, .6, { emissive: new THREE.Color(0xffc860), emissiveIntensity: .55 });
     /* 天宮之門: a three-bay jade gateway with golden roofs where the path leaves the terrace */
     var gp = { x: 24, z: 292, rot: Math.atan2(-16, 80) };
-    var gate = new THREE.Group(); gate.position.set(gp.x, 0, gp.z); gate.rotation.y = gp.rot; X.add(gate);
+    /* built at a tenth of real size below, then scaled up so the middle bay
+       is about 5 m wide and the main roof about 12 m high: a person walking
+       through stands well under a third of its height */
+    var GATE_S = 3.6;
+    var gate = new THREE.Group(); gate.position.set(gp.x, 0, gp.z); gate.rotation.y = gp.rot; gate.scale.setScalar(GATE_S); X.add(gate); gate.updateMatrixWorld(true);
     [-18, -7, 7, 18].forEach(function (lx) {
       var hgt = Math.abs(lx) > 10 ? 24 : 32;
       cyl(1.1, 1.3, hgt, jadeCol, lx, hgt / 2, 0, gate, 16);
       cyl(2.2, 2.4, 1.4, lightGold, lx, .7, 0, gate, 16);
       ball(1.3, lightGold, lx, hgt + .8, 0, gate);
-      var w = gate.localToWorld(new THREE.Vector3(lx, 0, 0)); extraPosts.push([w.x, w.z, 1.8]);
+      var w = gate.localToWorld(new THREE.Vector3(lx, 0, 0)); extraPosts.push([w.x, w.z, 1.8 * GATE_S]);
     });
     box(16, 2.2, 2.6, lightGold, 0, 30.6, 0, gate); box(12, 1.4, 2.2, jadeCol, -12.5, 22.6, 0, gate); box(12, 1.4, 2.2, jadeCol, 12.5, 22.6, 0, gate);
     var plq = panel(11, 3.4, plaqueMat("淨土天宮"), 0, 27.4, 1.4, gate);
@@ -9084,7 +9090,7 @@ function initHall() {
     mesh(roofGeometry(10.5, 3.6, 7, 3.4, 1.2), goldRoof, 0, 32, 0, gate);
     mesh(roofGeometry(7.5, 3, 4.6, 2.6, 1), goldRoof, -12.5, 24.2, 0, gate);
     mesh(roofGeometry(7.5, 3, 4.6, 2.6, 1), goldRoof, 12.5, 24.2, 0, gate);
-    glowSpots.push(gp.x, 34, gp.z);
+    glowSpots.push(gp.x, 34 * GATE_S, gp.z);
 
     /* a colonnade of light: golden arcs over the paths every so often */
     var arcGeo = new THREE.TorusGeometry(8.5, .22, 8, 40, Math.PI);
@@ -9096,7 +9102,7 @@ function initHall() {
       if (Math.abs(p0[0]) < 112 && p0[1] < 140) continue;
       var near = false;
       for (var k = 1; k < SUTRA_HALLS.length; k++) if (Math.hypot(p0[0] - SUTRA_HALLS[k].door.x, p0[1] - SUTRA_HALLS[k].door.z) < 22) near = true;
-      if (near || Math.hypot(p0[0] - gp.x, p0[1] - gp.z) < 30) continue;
+      if (near || Math.hypot(p0[0] - gp.x, p0[1] - gp.z) < 80) continue;
       var a = pathPts[i - 2], b = pathPts[i + 2], yaw = Math.atan2(b[0] - a[0], b[1] - a[1]);
       q.setFromEuler(new THREE.Euler(0, yaw + Math.PI / 2, 0));
       m4.compose(new THREE.Vector3(p0[0], 0, p0[1]), q, new THREE.Vector3(1, 1.25, 1));
