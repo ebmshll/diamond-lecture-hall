@@ -5374,6 +5374,8 @@ function initHall() {
   var PINK_D = std(0xc96f8c, 0.55, 0);
   var WHITE_PETAL = std(0xf6efe2, 0.55, 0);
   var LEAF   = std(0x3f6b3a, 0.7, 0);
+  /* each hall's theme tints the light and the window silk (see applyHallTheme) */
+  var themeLight = new THREE.Color(1, 1, 1), themeSilk = new THREE.Color(1, 1, 1);
 
   /* ---------- hall definitions ----------
      Each hall is data: dimensions, pillar positions, collision
@@ -6988,13 +6990,13 @@ function initHall() {
     function val(j){return THREE.MathUtils.lerp(a[j],b[j],t);}
     function tint(j){return new THREE.Color(a[j]).lerp(new THREE.Color(b[j]),t);}
     var daylight=val(4);
-    skyLight.intensity=val(1);skyLight.color.copy(tint(8));
+    skyLight.intensity=val(1);skyLight.color.copy(tint(8)).multiply(themeLight);
     key.intensity=val(2);key.color.copy(tint(9));fill.intensity=510+daylight*1230;
     altarLevel=val(5);altarGlow.intensity=altarLevel;
     beamMat.uniforms.sun.value=val(3);beamMat.uniforms.sunTint.value.copy(tint(9));
     sunPatch.opacity=.43*val(3);sunPatch.color.copy(tint(9));
     shafts.visible=val(3)>.005;shafts.scale.x=h>12?-1:1;
-    windowSilk.color.copy(tint(7)).multiplyScalar(daylight);
+    windowSilk.color.copy(tint(7)).multiplyScalar(daylight).multiply(themeSilk);
     ceilingMat.color.setScalar(daylight*.98);
     mural.material.color.setScalar(.29+.71*daylight);
     floorMat.color.setScalar(.19+.81*daylight);
@@ -9122,6 +9124,7 @@ function initHall() {
       walk.yaw = Math.atan2(-from.out.x, -from.out.z); walk.pitch = .02;
       /* the doors of the main hall look in on its own plaque and sutra */
       setPlaque("金剛講堂"); setSutraPage(DIAMOND_OPENING);
+      if (window.__applyHallTheme) window.__applyHallTheme("jingang");
     }
     else if (outside) { walk.pos.set(THREE.MathUtils.clamp(walk.pos.x, -7, 7), 15.3, hall.frontZ + 9); walk.yaw = Math.PI; walk.pitch = .02; }
     else { walk.pos.set(THREE.MathUtils.clamp(walk.pos.x, -7, 7), 10.5, hall.frontZ - 7); walk.yaw = 0; walk.pitch = .08; }
@@ -9148,6 +9151,272 @@ function initHall() {
     SUTRA_HALLS.forEach(function (h) { var o = document.createElement("option"); o.value = h.id; o.textContent = h.plaque + "．" + h.title; hallPick.appendChild(o); });
     hallPick.addEventListener("change", function () { enterHall(hallPick.value); });
   }
+
+  /* ---------- each hall's own interior (諸殿室內主題) ----------
+     One hall building serves all eight sutras, so each one is given its own
+     dress: a rear-wall mural painted for its sutra, its own colours on the
+     columns, drapes, carvings, floor, ceiling and window silk, its own tint
+     of light, and a set of hanging or standing ornaments. The Western Three
+     Saints stay at the centre of every hall. */
+  var themeMats = { valance: valance, band: bandMat, carving: carving, screen: screenMat, floor: floorMat, ceiling: ceilingMat, carpet: carpet.material };
+  var lacqBase = LACQ.color.getHex(), fogBase = hallFog.color.getHex(), muralBase = mural.material.map;
+  function wx(x, w) { return (x + 78) / 156 * w; }
+  function vtext(g, str, x, y, size, color, gap) {
+    g.fillStyle = color; g.font = "600 " + size + "px 'Noto Serif TC','Songti TC','PMingLiU',serif"; g.textAlign = "center"; g.textBaseline = "top";
+    for (var i = 0; i < str.length; i++) g.fillText(str[i], x, y + i * size * (gap || 1.12));
+  }
+  function htext(g, str, x, y, size, color) {
+    g.fillStyle = color; g.font = "600 " + size + "px 'Noto Serif TC','Songti TC','PMingLiU',serif"; g.textAlign = "center"; g.textBaseline = "middle";
+    g.fillText(str, x, y);
+  }
+  function wheel(g, x, y, r, spokes, col) {
+    g.save(); g.translate(x, y); g.strokeStyle = col; g.lineWidth = r * .07;
+    g.beginPath(); g.arc(0, 0, r, 0, 6.283); g.stroke();
+    g.beginPath(); g.arc(0, 0, r * .22, 0, 6.283); g.stroke();
+    for (var i = 0; i < spokes; i++) {
+      var a = i / spokes * 6.283;
+      g.beginPath(); g.moveTo(Math.cos(a) * r * .22, Math.sin(a) * r * .22); g.lineTo(Math.cos(a) * r, Math.sin(a) * r); g.stroke();
+      g.beginPath(); g.arc(Math.cos(a) * r * 1.1, Math.sin(a) * r * 1.1, r * .07, 0, 6.283); g.fillStyle = col; g.fill();
+    }
+    g.restore();
+  }
+  function lotusFlower(g, x, y, r, c1, c2) {
+    for (var i = 0; i < 9; i++) {
+      var a = -Math.PI / 2 + (i - 4) * .3;
+      g.save(); g.translate(x, y); g.rotate(a + Math.PI / 2);
+      var gr = g.createLinearGradient(0, 0, 0, -r); gr.addColorStop(0, c2); gr.addColorStop(1, c1);
+      g.fillStyle = gr; g.beginPath(); g.ellipse(0, -r * .5, r * .22, r * .52, 0, 0, 6.283); g.fill(); g.restore();
+    }
+  }
+  var MURALS = {
+    amituo: function (g, w, h) {
+      g.fillStyle = gradient(g, 0, 0, 0, h, ["#f6d7c4", "#f9e6d3", "#f3d2c0", "#d9a99a", "#8c5a58"]); g.fillRect(0, 0, w, h);
+      for (var i = 0; i < 26; i++) bloom(g, Math.random() * w, Math.random() * h * .5, 60 + Math.random() * 120, "#fff6e8aa", "#ffe0c000");
+      /* 七重欄楯 and the lotus pond along the foot of the wall */
+      g.strokeStyle = "#c9944e88"; g.lineWidth = 6;
+      for (var r = 0; r < 3; r++) { g.beginPath(); g.moveTo(0, h * .66 + r * 18); g.lineTo(w, h * .66 + r * 18); g.stroke(); }
+      for (var x = 0; x < w; x += 64) { g.beginPath(); g.moveTo(x, h * .66); g.lineTo(x, h * .66 + 36); g.stroke(); }
+      g.fillStyle = gradient(g, 0, h * .72, 0, h, ["#a9cfc8", "#7fb3ac", "#557f7c"]); g.fillRect(0, h * .72, w, h * .28);
+      for (var k = 0; k < 46; k++) {
+        var lx = Math.random() * w, ly = h * (.75 + Math.random() * .22);
+        g.fillStyle = "#3d7a5a99"; g.beginPath(); g.ellipse(lx, ly + 8, 34, 9, 0, 0, 6.283); g.fill();
+        if (k % 2) lotusFlower(g, lx, ly, 36, k % 4 === 1 ? "#ffffff" : "#f4a7bf", "#f8d6e0");
+      }
+      /* white cranes and the sounds of the Dharma: a few birds in flight */
+      g.strokeStyle = "#ffffffcc"; g.lineWidth = 5;
+      [[.08, .18], [.14, .12], [.88, .16], [.93, .23], [.5, .07]].forEach(function (b) {
+        var bx = b[0] * w, by = b[1] * h;
+        g.beginPath(); g.moveTo(bx - 40, by + 8); g.quadraticCurveTo(bx - 18, by - 16, bx, by); g.quadraticCurveTo(bx + 18, by - 16, bx + 40, by + 8); g.stroke();
+      });
+      vtext(g, "極樂國土", wx(-56, w), h * .12, 92, "#9a5d36cc");
+      vtext(g, "七寶池中", wx(56, w), h * .12, 92, "#9a5d36cc");
+      grain(g, w, h, 8);
+    },
+    wuliangshou: function (g, w, h) {
+      g.fillStyle = gradient(g, 0, 0, 0, h, ["#0c2c2e", "#165250", "#1c6a66", "#134a48", "#0a2423"]); g.fillRect(0, 0, w, h);
+      g.strokeStyle = "#e7c46a30"; brocade(g, w, h, 70);
+      /* 七寶行樹 with nets of pearls between them */
+      for (var t = 0; t < 9; t++) {
+        var tx = (t + .5) / 9 * w, ty = h * .74;
+        g.strokeStyle = "#e8c36a"; g.lineWidth = 12; g.beginPath(); g.moveTo(tx, h); g.lineTo(tx, ty); g.stroke();
+        for (var b = 0; b < 40; b++) {
+          var a = Math.random() * 6.283, rr = Math.random() * 120;
+          g.fillStyle = ["#ffd36a", "#7fd6ff", "#ffffff", "#ff8f7a", "#9ff0c4", "#d7a8ff"][b % 6];
+          g.beginPath(); g.arc(tx + Math.cos(a) * rr, ty - 120 + Math.sin(a) * rr * .8, 7, 0, 6.283); g.fill();
+        }
+      }
+      g.strokeStyle = "#fff2c866"; g.lineWidth = 3;
+      for (var n = 0; n < 9; n++) { g.beginPath(); g.moveTo(n / 9 * w + w / 18, h * .42); g.quadraticCurveTo((n + .5) / 9 * w + w / 18, h * .5, (n + 1) / 9 * w + w / 18, h * .42); g.stroke(); }
+      vtext(g, "壽命無量", wx(-56, w), h * .1, 92, "#f3d488dd");
+      vtext(g, "光明無量", wx(56, w), h * .1, 92, "#f3d488dd");
+      grain(g, w, h, 10);
+    },
+    linzhong: function (g, w, h) {
+      g.fillStyle = gradient(g, 0, 0, 0, h, ["#cbb89a", "#d8c7a8", "#cdb998", "#b49f80"]); g.fillRect(0, 0, w, h);
+      grain(g, w, h, 26);
+      /* ink bamboo in the far corners, and the one phrase to hold */
+      g.strokeStyle = "#2c2a2299"; g.lineWidth = 10;
+      [.04, .07, .95, .92].forEach(function (bx) {
+        g.beginPath(); g.moveTo(bx * w, h); g.lineTo(bx * w + 14, h * .08); g.stroke();
+        for (var y = h * .1; y < h; y += 110) { g.fillStyle = "#2c2a2266"; g.save(); g.translate(bx * w, y); g.rotate(bx < .5 ? .8 : -.8); g.beginPath(); g.ellipse(30, 0, 42, 8, 0, 0, 6.283); g.fill(); g.restore(); }
+      });
+      vtext(g, "南無阿彌陀佛", wx(-57, w), h * .08, 112, "#231d16e6", 1.08);
+      vtext(g, "南無阿彌陀佛", wx(57, w), h * .08, 112, "#231d16e6", 1.08);
+    },
+    shishan: function (g, w, h) {
+      /* a wall of pale jade tablets, lit from within */
+      g.fillStyle = gradient(g, 0, 0, 0, h, ["#cfe8dc", "#e2f3ea", "#d4eadf", "#b4d6c6"]); g.fillRect(0, 0, w, h);
+      for (var y = 0; y < h; y += 96) for (var x = -(y / 96 % 2) * 110; x < w; x += 220) {
+        g.fillStyle = "rgba(255,255,255," + (.12 + Math.random() * .16) + ")"; g.fillRect(x + 4, y + 4, 212, 88);
+      }
+      grain(g, w, h, 8);
+      var good = ["不殺生", "不偷盜", "不邪淫", "不妄語", "不兩舌", "不惡口", "不綺語", "不貪欲", "不瞋恚", "不愚癡"];
+      good.forEach(function (t, i) {
+        var side = i < 5 ? -1 : 1, k = i % 5, cx = wx(side * (52 + (k % 2) * 13), w) , cy = h * (.08 + k * .17);
+        g.fillStyle = "#5e9c84"; g.fillRect(cx - 120, cy - 4, 240, 112);
+        htext(g, t, cx, cy + 52, 74, "#f4fff8");
+      });
+      htext(g, "十善業道", w / 2, h * .06, 96, "#3f7a64");
+    },
+    liuhe: function (g, w, h) {
+      g.fillStyle = gradient(g, 0, 0, 0, h, ["#f3f6fb", "#e7eef8", "#dfe8f4", "#c9d6ea"]); g.fillRect(0, 0, w, h);
+      g.strokeStyle = "#3e6db044"; brocade(g, w, h, 60);
+      /* six circles joined in one ring: the six harmonies */
+      var cx = w / 2, cy = h * .2, R = 140;
+      for (var i = 0; i < 6; i++) { var a = i / 6 * 6.283; g.strokeStyle = "#2f5aa0"; g.lineWidth = 9; g.beginPath(); g.arc(cx + Math.cos(a) * R * .55, cy + Math.sin(a) * R * .55, R * .55, 0, 6.283); g.stroke(); }
+      var six = ["身和同住", "口和無諍", "意和同悅", "戒和同修", "見和同解", "利和同均"];
+      six.forEach(function (t, i) {
+        var side = i < 3 ? -1 : 1, k = i % 3, mx = wx(side * 57, w), my = h * (.2 + k * .26);
+        g.fillStyle = "#2f5aa0"; g.beginPath(); g.arc(mx, my, 150, 0, 6.283); g.fill();
+        g.strokeStyle = "#ffffff"; g.lineWidth = 6; g.beginPath(); g.arc(mx, my, 132, 0, 6.283); g.stroke();
+        htext(g, t.slice(0, 2), mx, my - 40, 70, "#ffffff"); htext(g, t.slice(2), mx, my + 44, 70, "#ffffff");
+      });
+    },
+    dizang: function (g, w, h) {
+      g.fillStyle = gradient(g, 0, 0, 0, h, ["#0d0a1c", "#1d1636", "#2a1d3a", "#1a1020", "#0d0710"]); g.fillRect(0, 0, w, h);
+      /* misty peaks of 九華山, a staff of six rings and the bright pearl */
+      for (var l = 0; l < 3; l++) {
+        g.fillStyle = ["#3a2f5266", "#2d244488", "#1e1730aa"][l]; g.beginPath(); g.moveTo(0, h);
+        for (var x = 0; x <= w; x += 30) g.lineTo(x, h * (.55 + l * .1) - Math.abs(Math.sin(x / w * (5 + l * 2) + l)) * h * .25);
+        g.lineTo(w, h); g.fill();
+      }
+      [-1, 1].forEach(function (sd) {
+        var sx = wx(sd * 57, w);
+        bloom(g, sx, h * .2, 170, "#ffe7a6cc", "#ffb85a00");
+        g.fillStyle = "#fff3cf"; g.beginPath(); g.arc(sx, h * .2, 38, 0, 6.283); g.fill();
+        g.strokeStyle = "#e0b45c"; g.lineWidth = 14; g.beginPath(); g.moveTo(sx, h * .34); g.lineTo(sx, h * .95); g.stroke();
+        g.lineWidth = 8; g.beginPath(); g.ellipse(sx, h * .38, 46, 64, 0, 0, 6.283); g.stroke();
+        for (var r = 0; r < 6; r++) { var a = r / 6 * 6.283; g.beginPath(); g.arc(sx + Math.cos(a) * 52, h * .38 + Math.sin(a) * 70, 14, 0, 6.283); g.stroke(); }
+      });
+      vtext(g, "地獄不空誓不成佛", wx(-17, w), h * .06, 40, "#e9c98bcc");
+      vtext(g, "眾生度盡方證菩提", wx(17, w), h * .06, 40, "#e9c98bcc");
+      grain(g, w, h, 12);
+    },
+    bazheng: function (g, w, h) {
+      g.fillStyle = gradient(g, 0, 0, 0, h, ["#123020", "#1d4a30", "#235a38", "#183f29", "#0c2317"]); g.fillRect(0, 0, w, h);
+      g.strokeStyle = "#e8c66a2a"; brocade(g, w, h, 64);
+      bloom(g, w / 2, h * .17, 220, "#ffd77a88", "#ffb84a00");
+      wheel(g, w / 2, h * .17, 150, 8, "#f2cf73");
+      var eight = ["正見", "正思惟", "正語", "正業", "正命", "正精進", "正念", "正定"];
+      eight.forEach(function (t, i) {
+        var side = i < 4 ? -1 : 1, k = i % 4, mx = wx(side * 57, w), my = h * (.12 + k * .21);
+        wheel(g, mx, my, 74, 8, "#e8c36acc");
+        htext(g, t, mx, my + 112, 50, "#f6e2a8");
+      });
+      grain(g, w, h, 10);
+    }
+  };
+  var muralCache = {};
+  function muralFor(id) {
+    if (!MURALS[id]) return muralBase;
+    if (!muralCache[id]) muralCache[id] = canvasTex(1536, 672, MURALS[id]);
+    return muralCache[id];
+  }
+  /* hanging and standing ornaments, built once per hall the first time it is entered */
+  var decorGroups = {};
+  function hangPoints(n, y) {
+    var pts = [];
+    for (var i = 0; i < n; i++) { var z = -14 + i * (92 / Math.max(1, n - 1)); pts.push([-44, y, z], [44, y, z]); }
+    return pts;
+  }
+  function cord(x, y, z, g) { cyl(.06, .06, 68 - y, brass, x, y + (68 - y) / 2, z, g, 4); }
+  var DECOR = {
+    amituo: function (g) {
+      hangPoints(6, 46).forEach(function (p) {
+        cord(p[0], p[1] + 3, p[2], g);
+        for (var i = 0; i < 8; i++) { var a = i / 8 * 6.283; var pt = ball(1.6, GLASS_PETAL, p[0] + Math.cos(a) * 1.6, p[1] + 1, p[2] + Math.sin(a) * 1.6, g, .55, 1.4, .3); pt.rotation.y = -a; pt.rotation.z = .5; }
+        ball(1.4, GLASS_PETAL_IN, p[0], p[1] + .6, p[2], g);
+        ball(.5, GOLD_L, p[0], p[1] - 1.8, p[2], g);
+      });
+    },
+    wuliangshou: function (g) {
+      var cols = [0x2f6fd0, 0xf0c040, 0xd84a3a, 0xf6f2e8, 0xe08a2a];
+      hangPoints(6, 40).forEach(function (p, i) {
+        cord(p[0], 58, p[2], g);
+        box(.4, .4, 5.4, GOLD_L, p[0], 58, p[2], g);
+        var m = panel(4.6, 18, painted(null, { color: cols[i % 5], side: THREE.DoubleSide }), p[0], 48.5, p[2], g); m.rotation.y = Math.PI / 2;
+        var t = panel(4.6, 2, painted(null, { color: 0xe8c36a, side: THREE.DoubleSide }), p[0], 39, p[2], g); t.rotation.y = Math.PI / 2;
+        ball(.6, GOLD_L, p[0], 37.6, p[2], g);
+      });
+    },
+    linzhong: function (g) {
+      var paper = std(0xfff2d6, .8, 0, { emissive: new THREE.Color(0xffc070), emissiveIntensity: .6 });
+      [[-30, 30], [30, 30], [0, 70]].forEach(function (p) { cord(p[0], 40, p[1], g); cyl(1.6, 1.6, 3.6, paper, p[0], 38, p[1], g, 14); });
+    },
+    shishan: function (g) {
+      var good = ["不殺生", "不偷盜", "不邪淫", "不妄語", "不兩舌", "不惡口", "不綺語", "不貪欲", "不瞋恚", "不愚癡"];
+      var stone = std(0xbfe6d4, .25, .1, { emissive: new THREE.Color(0x6fc6a4), emissiveIntensity: .5, transparent: true, opacity: .82 });
+      good.forEach(function (t, i) {
+        var side = i < 5 ? -1 : 1, z = -6 + (i % 5) * 20, x = side * 73;
+        box(1.6, 15, 7, stone, x, 7.5, z, g);
+        var face = panel(5.6, 12, painted(canvasTex(128, 280, function (c, w, h) {
+          c.fillStyle = "#cdeee0"; c.fillRect(0, 0, w, h);
+          vtext(c, t, w / 2, 26, 72, "#3f7a64");
+        })), x - side * .82, 8, z, g);
+        face.rotation.y = side * -Math.PI / 2;
+      });
+    },
+    liuhe: function (g) {
+      var face = painted(canvasTex(256, 256, function (c, w, h) {
+        c.fillStyle = "#f4f7fc"; c.beginPath(); c.arc(w / 2, h / 2, w / 2, 0, 6.283); c.fill();
+        c.strokeStyle = "#2f5aa0"; c.lineWidth = 8;
+        for (var i = 0; i < 6; i++) { var a = i / 6 * 6.283; c.beginPath(); c.arc(w / 2 + Math.cos(a) * 34, h / 2 + Math.sin(a) * 34, 34, 0, 6.283); c.stroke(); }
+        c.beginPath(); c.arc(w / 2, h / 2, w / 2 - 8, 0, 6.283); c.stroke();
+      }), { side: THREE.DoubleSide, transparent: true, alphaTest: .5 });
+      hangPoints(3, 46).forEach(function (p) {
+        cord(p[0], p[1] + 4, p[2], g);
+        var d = panel(8, 8, face, p[0], p[1], p[2], g); d.rotation.y = Math.PI / 2;
+      });
+    },
+    dizang: function (g) {
+      hangPoints(5, 44).forEach(function (p) {
+        cord(p[0], p[1] + 2.4, p[2], g);
+        ball(2.2, redLampIn, p[0], p[1], p[2], g, 1, 1.25, 1);
+        cyl(1.1, 1.1, .5, GOLD_D, p[0], p[1] + 2.6, p[2], g, 12); cyl(1.1, 1.1, .5, GOLD_D, p[0], p[1] - 2.6, p[2], g, 12);
+      });
+    },
+    bazheng: function (g) {
+      var wheelMat = painted(canvasTex(256, 256, function (c, w, h) { wheel(c, w / 2, h / 2, w * .4, 8, "#f2cf73"); }), { side: THREE.DoubleSide, transparent: true, alphaTest: .4 });
+      hangPoints(4, 46).forEach(function (p) {
+        cord(p[0], p[1] + 5, p[2], g);
+        var d = panel(10, 10, wheelMat, p[0], p[1], p[2], g); d.rotation.y = Math.PI / 2;
+      });
+    }
+  };
+  var redLampIn = std(0xc8281e, .5, 0, { emissive: new THREE.Color(0xff3a1c), emissiveIntensity: .7 });
+  var THEMES = {
+    jingang:     { lacq: lacqBase, valance: 0xffffff, band: 0xffffff, carving: 0xffffff, screen: 0xffffff, floor: 0xffffff, ceiling: 0xffffff, carpet: 0xffffff, light: 0xffffff, silk: 0xffffff, fog: fogBase },
+    amituo:      { lacq: 0xd8c6a8, valance: 0xf6c2d0, band: 0xfff0f4, carving: 0xfff4ec, screen: 0xffe8f0, floor: 0xf6eef0, ceiling: 0xffeef2, carpet: 0xffd6e2, light: 0xfff2f2, silk: 0xfff0f6, fog: 0x4a3038 },
+    wuliangshou: { lacq: 0x1f5c5a, valance: 0x58c8bc, band: 0xc8fff0, carving: 0xd8fff4, screen: 0xc0f0e8, floor: 0xd4ece6, ceiling: 0xc8eee6, carpet: 0x6ad0c0, light: 0xe6fff8, silk: 0xe0fff6, fog: 0x10302e },
+    linzhong:    { lacq: 0x6b5238, valance: 0xb09a78, band: 0xe0d0b0, carving: 0xd8c8a8, screen: 0xd8c8a8, floor: 0xd8ccb4, ceiling: 0xc8b898, carpet: 0xb8a888, light: 0xffe2bc, silk: 0xf4e4c8, fog: 0x2a2016 },
+    shishan:     { lacq: 0x6aa890, valance: 0x8cd0b0, band: 0xe8fff4, carving: 0xe0f8ec, screen: 0xd8f4e6, floor: 0xd8eee4, ceiling: 0xd8f0e6, carpet: 0x7ac0a0, light: 0xf0fff8, silk: 0xecfff4, fog: 0x1a2c26 },
+    liuhe:       { lacq: 0x2c4f8a, valance: 0x80a8f0, band: 0xe0ecff, carving: 0xe8f0ff, screen: 0xd8e6ff, floor: 0xe4eaf4, ceiling: 0xe0e8f8, carpet: 0x7a9ce0, light: 0xeef4ff, silk: 0xeef4ff, fog: 0x18223a },
+    dizang:      { lacq: 0x2a1a14, valance: 0xa83020, band: 0xd8c8e0, carving: 0xb8a8c8, screen: 0xb0a0c0, floor: 0xb4acb8, ceiling: 0x9c90b0, carpet: 0x903040, light: 0xffd8c8, silk: 0xd8d0ec, fog: 0x140c18 },
+    bazheng:     { lacq: 0x2e5a36, valance: 0x78c088, band: 0xe0ffd8, carving: 0xe0f4d0, screen: 0xd8f0c8, floor: 0xdcead0, ceiling: 0xd8ecd0, carpet: 0x6ab878, light: 0xf2fff0, silk: 0xf0ffe8, fog: 0x16261a }
+  };
+  var themeNow = "jingang";
+  function applyHallTheme(id) {
+    var t = THEMES[id] || THEMES.jingang;
+    themeNow = id;
+    LACQ.color.setHex(t.lacq);
+    for (var k in themeMats) if (themeMats[k] && themeMats[k].color) themeMats[k].color.setHex(t[k]);
+    mural.material.map = muralFor(id); mural.material.needsUpdate = true;
+    themeLight.setHex(t.light); themeSilk.setHex(t.silk);
+    hallFog.color.setHex(t.fog);
+    for (var d in decorGroups) decorGroups[d].visible = false;
+    if (DECOR[id]) {
+      if (!decorGroups[id]) {
+        var g = new THREE.Group(); g.name = "decor-" + id; interior.add(g); decorGroups[id] = g;
+        try { DECOR[id](g); } catch (err) { /* a hall without its ornaments is still a hall */ }
+        g.traverse(function (o) { if (o.isMesh) { o.castShadow = false; o.receiveShadow = false; } });
+      }
+      decorGroups[id].visible = true;
+    }
+    lastHour = -1; nextLighting = 0;
+    if (typeof applyEnvLevel === "function" && zone === "inside") try { applyEnvLevel(); } catch (err) { }
+  }
+  window.__applyHallTheme = applyHallTheme;
+
   /* a small corner button that opens a list of the eight halls */
   var hallList = document.getElementById("hallList"), hallNavBtn = document.getElementById("hallNavBtn");
   var hallBtns = [];
@@ -9178,6 +9447,7 @@ function initHall() {
     if (hallPick) hallPick.value = h.id;
     markHallNav();
     setPlaque(h.plaque); setSutraPage(h.opening);
+    if (window.__applyHallTheme) window.__applyHallTheme(h.id);
     if (window.__setHallAudio) window.__setHallAudio(h);
     if (zone === "inside") {
       if (mode === "walk") { walk.pos.set(0, 10.5, hall.frontZ - 7); walk.yaw = 0; walk.pitch = .08; camAnim = null; applyCamera(); }
@@ -9187,7 +9457,6 @@ function initHall() {
           zoneFade.style.transition = "opacity .7s ease"; zoneFade.style.opacity = "0";
         }); });
       }
-      if (window.__applyHallTheme) window.__applyHallTheme(h.id);
       say("來到" + h.plaque);
     }
     else enterZone("inside");
