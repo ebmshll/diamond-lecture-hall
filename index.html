@@ -9209,6 +9209,51 @@ function initHall() {
     var falls = new THREE.Points(fallGeo, fallMat); falls.frustumCulled = false; falls.renderOrder = 5; X.add(falls);
   })();
 
+  /* ---------- 白玉月台: the terrace before the main hall ----------
+     White jade slabs set with fine gold inlay, a great eight-petalled lotus
+     before the doors and smaller lotus rosettes along its length. */
+  (function () {
+    var tt = canvasTex(2048, 384, function (g, w, h) {
+      g.fillStyle = "#f4f1ea"; g.fillRect(0, 0, w, h);
+      /* soft veining in the jade */
+      for (var v = 0; v < 260; v++) {
+        g.strokeStyle = "rgba(" + (200 + (v % 3) * 12) + "," + (212 + (v % 2) * 10) + ",206," + (.05 + Math.random() * .07) + ")";
+        g.lineWidth = 1 + Math.random() * 3; g.beginPath();
+        var x = Math.random() * w, y = Math.random() * h; g.moveTo(x, y);
+        g.bezierCurveTo(x + rnd(-80, 80), y + rnd(-40, 40), x + rnd(-120, 120), y + rnd(-60, 60), x + rnd(-200, 200), y + rnd(-80, 80));
+        g.stroke();
+      }
+      /* slab joints, inlaid with gold */
+      var sw = w / 28, shh = h / 4;
+      g.strokeStyle = "rgba(196,150,74,.75)"; g.lineWidth = 3;
+      for (var r = 0; r <= 4; r++) { g.beginPath(); g.moveTo(0, r * shh); g.lineTo(w, r * shh); g.stroke(); }
+      for (var r2 = 0; r2 < 4; r2++) for (var c = 0; c <= 28; c++) {
+        var xx = c * sw + (r2 % 2) * sw / 2; g.beginPath(); g.moveTo(xx, r2 * shh); g.lineTo(xx, (r2 + 1) * shh); g.stroke();
+      }
+      function lotus(cx, cy, R, petals) {
+        g.save(); g.translate(cx, cy);
+        var gr = g.createRadialGradient(0, 0, 0, 0, 0, R * 1.25);
+        gr.addColorStop(0, "rgba(255,236,190,.95)"); gr.addColorStop(1, "rgba(255,236,190,0)");
+        g.fillStyle = gr; g.beginPath(); g.arc(0, 0, R * 1.25, 0, 6.283); g.fill();
+        g.strokeStyle = "#c4964a"; g.lineWidth = Math.max(2, R / 30);
+        for (var ring = 0; ring < 2; ring++) for (var i = 0; i < petals; i++) {
+          g.save(); g.rotate((i + ring * .5) / petals * 6.283);
+          var L = R * (ring ? .72 : 1), W = R * (ring ? .2 : .26);
+          g.fillStyle = ring ? "rgba(246,214,150,.9)" : "rgba(252,232,196,.85)";
+          g.beginPath(); g.moveTo(0, R * .14); g.quadraticCurveTo(W, L * .55, 0, L); g.quadraticCurveTo(-W, L * .55, 0, R * .14);
+          g.fill(); g.stroke(); g.restore();
+        }
+        g.fillStyle = "#d9a94e"; g.beginPath(); g.arc(0, 0, R * .16, 0, 6.283); g.fill();
+        g.beginPath(); g.arc(0, 0, R * 1.08, 0, 6.283); g.stroke();
+        g.restore();
+      }
+      lotus(w / 2, h / 2, h * .42, 8);
+      [-.38, -.24, .24, .38].forEach(function (f) { lotus(w / 2 + f * w, h / 2, h * .2, 8); });
+      g.strokeStyle = "rgba(196,150,74,.9)"; g.lineWidth = 8; g.strokeRect(10, 10, w - 20, h - 20);
+    });
+    terrace.material = std(0xffffff, .34, .04, { map: tt, emissive: new THREE.Color(0xfff2de), emissiveMap: tt, emissiveIntensity: .3 });
+  })();
+
   /* nothing outside casts into the hall's baked shadow map */
   X.traverse(function (o) { if (o.isMesh) { o.castShadow = false; o.receiveShadow = false; } });
 
