@@ -7835,9 +7835,7 @@ function initHall() {
   var pave = std(0xffffff, .92, 0, { map: texRepeat(paveTex, 16, 3) });
   var terrace = panel(196, 36, pave, 0, .05, 113, X); terrace.rotation.x = -Math.PI / 2;
   box(200, 1.4, 1.2, STONE, 0, .4, 131.4, X);
-  /* stepping stones toward the library hall and the hill path */
-  for (var ss = 0; ss < 9; ss++) cyl(2.4, 2.6, .4, STONE, 30 + ss * 4.6, .15, 140 + ss * 4 + Math.sin(ss) * 2, X, 10);
-  for (var sh = 0; sh < 11; sh++) cyl(2.4, 2.6, .4, STONE, 40 + Math.sin(sh * .9) * 3, .15, 150 + sh * 9.2, X, 10);
+
 
   /* --- temple buildings: timber frame, lattice bays and a curved tile roof --- */
   var tileTex = canvasTex(256, 256, function (g, w, h) {
@@ -8098,24 +8096,24 @@ function initHall() {
      sutra, with its own text on the lecture desk and its own recording. */
   var SUTRA_HALLS = [
     { id: "jingang", plaque: "金剛講堂", title: "大乘金剛般若波羅蜜經", opening: DIAMOND_OPENING, playlist: "PLNIPLFJCMK_6jNN37oTqhnbUl8amGD9JZ" },
-    { id: "amituo", playlist: "PLNIPLFJCMK_5Xud7ZoIPt51tISaYK0BLn", episodes: 79, plaque: "阿彌陀經講堂", title: "佛說阿彌陀經 · 阿彌陀經要解", style: "water", x: -312, z: 165, rot: Math.PI / 2,
+    { id: "amituo", playlist: "PLNIPLFJCMK_5Xud7ZoIPt51tISaYK0BLn", episodes: 79, plaque: "阿彌陀經講堂", title: "佛說阿彌陀經 · 阿彌陀經要解", style: "water", x: -330, z: 300, y: 0, rot: Math.PI / 2,
       opening: "如是我聞一時佛在舍衛國祇樹給孤獨園與大比丘僧千二百五十人俱皆是大阿羅漢眾所知識" },
-    { id: "wuliangshou", playlist: "PLNIPLFJCMK_55PUtvBeMFjxPJHxVNPaRp", episodes: 241, plaque: "無量壽經講堂", title: "佛說無量壽經 · 講記", style: "tower", x: -420, z: 390, rot: Math.PI / 2,
+    { id: "wuliangshou", playlist: "PLNIPLFJCMK_55PUtvBeMFjxPJHxVNPaRp", episodes: 241, plaque: "無量壽經講堂", title: "佛說無量壽經 · 講記", style: "tower", x: -340, z: 520, y: 24, rot: Math.PI / 2,
       opening: "如是我聞一時佛在王舍城耆闍崛山中與大比丘眾萬二千人俱一切大聖神通已達" },
-    { id: "linzhong", playlist: "PLNIPLFJCMK_5yGX_3cr6dwC9uMIOp4VYZ", episodes: 36, plaque: "臨終須知講堂", title: "人生最大的一件事 · 臨終須知", style: "thatch", x: -260, z: 610, rot: Math.PI * .75,
+    { id: "linzhong", playlist: "PLNIPLFJCMK_5yGX_3cr6dwC9uMIOp4VYZ", episodes: 36, plaque: "臨終須知講堂", title: "人生最大的一件事 · 臨終須知", style: "thatch", x: -320, z: 760, y: 12, rot: Math.PI / 2,
       opening: "南無阿彌陀佛南無阿彌陀佛南無阿彌陀佛" },
-    { id: "shishan", playlist: "PLNIPLFJCMK_506uZK1z9tNtWoDhkiE1G1", episodes: 42, plaque: "十善業道講堂", title: "佛說十善業道經", style: "stone", x: -30, z: 722, rot: Math.PI,
+    { id: "shishan", playlist: "PLNIPLFJCMK_506uZK1z9tNtWoDhkiE1G1", episodes: 42, plaque: "十善業道講堂", title: "佛說十善業道經", style: "stone", x: -330, z: 1000, y: 0, rot: Math.PI / 2,
       opening: "如是我聞一時佛在娑竭羅龍宮與八千大比丘眾三萬二千菩薩摩訶薩俱" },
-    { id: "liuhe", playlist: "PLNIPLFJCMK_6BLeJv89QryJqS1GpOElFN", episodes: 10, plaque: "六和敬講堂", title: "生命成功的關鍵 · 六和敬", style: "round", x: 230, z: 662, rot: Math.PI,
+    { id: "liuhe", playlist: "PLNIPLFJCMK_6BLeJv89QryJqS1GpOElFN", episodes: 10, plaque: "六和敬講堂", title: "生命成功的關鍵 · 六和敬", style: "round", x: 330, z: 790, y: 12, rot: -Math.PI / 2,
       opening: "身和同住口和無諍意和同悅戒和同修見和同解利和同均" },
-    { id: "dizang", playlist: "PLNIPLFJCMK_7nIpNG-dLXq3nqjhh3nDo0", episodes: 149, plaque: "地藏經講堂", title: "地藏菩薩本願經 · 講記", style: "cliff", x: 392, z: 390, rot: -Math.PI / 2,
+    { id: "dizang", playlist: "PLNIPLFJCMK_7nIpNG-dLXq3nqjhh3nDo0", episodes: 149, plaque: "地藏經講堂", title: "地藏菩薩本願經 · 講記", style: "cliff", x: 330, z: 560, y: 24, rot: -Math.PI / 2,
       opening: "如是我聞一時佛在忉利天為母說法" },
-    { id: "bazheng", playlist: "PLNIPLFJCMK_5VtErLxp5JzJo2ilOOtrsF", episodes: 18, plaque: "八正道講堂", title: "致勝之路 · 八正道", style: "octagon", x: 270, z: 150, rot: -Math.PI / 2,
+    { id: "bazheng", playlist: "PLNIPLFJCMK_5VtErLxp5JzJo2ilOOtrsF", episodes: 18, plaque: "八正道講堂", title: "致勝之路 · 八正道", style: "octagon", x: 330, z: 1040, y: 0, rot: -Math.PI / 2,
       opening: "正見正思惟正語正業正命正精進正念正定" }
   ];
 
   /* --- lotus pond with a zigzag boardwalk, a deck and a waterfall --- */
-  var pond = { x: -38, z: 188, rx: 60, rz: 46 };
+  var pond = { x: 0, z: 188, rx: 60, rz: 46 };
   function pondEdge(a) { return 1 + .07 * Math.sin(3 * a + 1) + .045 * Math.sin(5 * a + 2); }
   function inPond(x, z, margin) {
     var u = (x - pond.x) / pond.rx, v = (z - pond.z) / pond.rz;
@@ -8166,8 +8164,8 @@ function initHall() {
   }));
   water.rotation.x = -Math.PI / 2; water.position.y = .12; X.add(water);
   /* boardwalk */
-  var walkPts = [[-20, 124], [-20, 147], [-44, 159], [-30, 177], [-54, 193], [-58, 211]];
-  var deck = { x: -62, z: 222, w: 32, d: 22, y: 1.6 };
+  var walkPts = [[0, 128], [0, 252]];
+  var deck = { x: 0, z: 190, w: 30, d: 22, y: 1.6 };
   var plankTex = canvasTex(256, 256, function (g, w, h) {
     g.fillStyle = "#7a5232"; g.fillRect(0, 0, w, h);
     for (var i = 0; i < 8; i++) {
@@ -8221,7 +8219,7 @@ function initHall() {
   /* deck with straw cushions, a singing bowl and a round paper lantern */
   box(deck.w, .6, deck.d, plankMat, deck.x, deck.y - .3, deck.z, X);
   for (var dp = 0; dp < 6; dp++) cyl(.5, .5, 3, WOOD_D, deck.x - deck.w / 2 + 1 + (dp % 3) * (deck.w - 2) / 2, -.4, deck.z + (dp < 3 ? -1 : 1) * (deck.d / 2 - 1), X, 6);
-  [[-1, 0], [1, 0], [0, 1]].forEach(function (s) {
+  [[-1, 0], [1, 0]].forEach(function (s) {
     if (s[1]) {
       for (var rp = 0; rp <= 8; rp++) cyl(.22, .24, 6.4, bambooRail, deck.x - deck.w / 2 + rp * deck.w / 8, deck.y + 3.2, deck.z + deck.d / 2, X, 6);
       [4.4, 7.6].forEach(function (y) { var r2 = cyl(.17, .17, deck.w, bambooRail, deck.x, deck.y + y - 1.3, deck.z + deck.d / 2, X, 6); r2.rotation.z = Math.PI / 2; });
@@ -8237,10 +8235,10 @@ function initHall() {
     grain(g, w, h, 20);
   });
   var straw = std(0xffffff, .9, 0, { map: strawTex });
-  [[-8, 2], [0, -2], [8, 2]].forEach(function (c) {
+  [[-10, -4], [10, 4]].forEach(function (c) {
     mesh(new THREE.CylinderGeometry(2.1, 2.2, .7, 28), straw, deck.x + c[0], deck.y + .35, deck.z + c[1], X);
   });
-  var bowl = new THREE.Group(); bowl.position.set(deck.x - 3, deck.y, deck.z + 5); X.add(bowl);
+  var bowl = new THREE.Group(); bowl.position.set(deck.x - 10, deck.y, deck.z + 5); X.add(bowl);
   cyl(1.5, 1.6, .5, std(0x7a1c18, .8, 0), 0, .25, 0, bowl, 20);
   lathe([[0, .5], [.9, .52], [1.25, .8], [1.4, 1.35], [1.32, 1.5]], BRONZE, bowl, 30);
   var roundLamp = new THREE.Group(); roundLamp.position.set(deck.x + 11, deck.y, deck.z - 6); X.add(roundLamp);
@@ -8267,15 +8265,15 @@ function initHall() {
   for (var ra = 0; ra < 84; ra++) {
     var ang3 = ra / 84 * Math.PI * 2, rr3 = pondEdge(ang3);
     var rx3 = pond.x + Math.cos(ang3) * pond.rx * rr3, rz3 = pond.z + Math.sin(ang3) * pond.rz * rr3;
-    var nearWalk = Math.hypot(rx3 + 20, rz3 - 145) < 8 || Math.hypot(rx3 + 62, rz3 - 230) < 20;
+    var nearWalk = Math.abs(rx3) < 10;
     if (!nearWalk) rock(rx3, .2, rz3, rnd(1.6, 3.2), .55, ra % 3 === 0);
   }
-  var fall = { x: -101, z: 214 };
+  var fall = { x: -63, z: 214 };
   for (var rc = 0; rc < 34; rc++) {
     var t3 = rc / 34, ry = t3 * 26;
     rock(fall.x + rnd(-9, 9) * (1 - t3 * .5), ry, fall.z + rnd(-6, 8) - t3 * 4, rnd(4, 7) * (1 - t3 * .4), 1, rc % 2 === 0);
   }
-  rock(-8, .8, 214, 4, .8, true); rock(-2, .6, 220, 2.6, .7, false);
+  rock(-30, .8, 214, 4, .8, true); rock(-24, .6, 220, 2.6, .7, false);
   rocks.count = rockN; rocks.instanceMatrix.needsUpdate = true; X.add(rocks);
   var fallMat = new THREE.ShaderMaterial({
     uniforms: { time: gardenTime }, transparent: true, depthWrite: false, side: THREE.DoubleSide,
@@ -8362,7 +8360,7 @@ function initHall() {
     });
     cyl(4, 4.6, 1.2, STONE, 0, .4, 0, g, 12);
   }
-  pine(-82, 118, .9, .4); pine(84, 116, .85, 2.6); pine(-4, 222, .7, -.6); pine(-112, 160, 1.1, 1);
+  pine(-82, 118, .9, .4); pine(84, 116, .85, 2.6); pine(-92, 262, .7, -.6); pine(-112, 160, 1.1, 1);
   function gardenLantern(x, z) {
     var g = new THREE.Group(); g.position.set(x, 0, z); X.add(g);
     cyl(1.3, 1.6, .8, STONE, 0, .4, 0, g, 8);
@@ -8616,13 +8614,13 @@ function initHall() {
     hallLanterns(h, 48, 12);
   }
   /* 阿彌陀經: a water pavilion with a golden roof on a lotus lake, reached by a bridge */
-  var lake = { x: -305, z: 165, rx: 86, rz: 64 };
+  var lake = { x: -330, z: 300, rx: 170, rz: 125 };
   function lakeEdge(a) { return 1 + .08 * Math.sin(3 * a + .5) + .05 * Math.sin(5 * a + 1.3); }
   function inLake(x, z, margin) {
     var u = (x - lake.x) / lake.rx, v = (z - lake.z) / lake.rz;
     return Math.sqrt(u * u + v * v) < lakeEdge(Math.atan2(v, u)) - (margin || 0) / Math.min(lake.rx, lake.rz);
   }
-  var bridge = { x0: -289, x1: -195, z: 165 };
+  var bridge = { x0: lake.x + 44, x1: lake.x + 194, z: lake.z };
   function onBridge(x, z) { return Math.abs(z - bridge.z) < 3.1 && x > bridge.x0 && x < bridge.x1; }
   function waterHall(h) {
     var shape = new THREE.Shape();
@@ -8662,7 +8660,7 @@ function initHall() {
     var pads2 = new THREE.InstancedMesh(pads.geometry, pads.material, 140), fl2 = new THREE.InstancedMesh(flowers.geometry, flowers.material, 40), pn = 0, fn = 0;
     for (var t = 0; t < 900 && pn < 140; t++) {
       var px = lake.x + rnd(-1, 1) * lake.rx, pz = lake.z + rnd(-1, 1) * lake.rz;
-      if (!inLake(px, pz, 4) || (Math.abs(px - h.x) < 38 && Math.abs(pz - h.z) < 30) || Math.abs(pz - bridge.z) < 9) continue;
+      if (!inLake(px, pz, 4) || (Math.abs(px - h.x) < 76 && Math.abs(pz - h.z) < 60) || Math.abs(pz - bridge.z) < 9) continue;
       var ps = rnd(1.6, 3.2);
       tmpM.compose(tmpP.set(px, .22 + Math.random() * .05, pz), tmpQ.setFromEuler(tmpE.set(rnd(-.05, .05), rnd(0, 6.3), rnd(-.05, .05))), tmpS.set(ps, 1, ps));
       pads2.setMatrixAt(pn, tmpM); pads2.setColorAt(pn, new THREE.Color(0x3f6b2f).offsetHSL(rnd(-.03, .03), 0, rnd(-.06, .05))); pn++;
@@ -8683,15 +8681,52 @@ function initHall() {
     tower: { build: towerHall, foot: { rects: [[-37, 37, -30, 30], [-9, 9, 28, 46]] }, door: 49, clear: 52 },
     water: { build: waterHall, foot: { rects: [[-32, 32, -24, 24]] }, door: 27, clear: 0 }
   };
+  /* The hall models were first drawn at about a third of real size (walls
+     barely above a visitor's head). Each is now built and then scaled up
+     twice about its own centre, so a hall stands 9 to 13 m wide with eaves
+     well overhead, and lifted onto its cloud platform. */
+  var HALL_S = 2;
   SUTRA_HALLS.forEach(function (h) {
     if (h.id === "jingang") return;
-    var spec = HALL_BUILD[h.style];
-    h.foot = spec.foot; h.clear = spec.clear;
+    var spec = HALL_BUILD[h.style], S = HALL_S, hy = h.y || 0;
+    var foot = {};
+    if (spec.foot.r) foot.r = spec.foot.r * S;
+    if (spec.foot.rects) foot.rects = spec.foot.rects.map(function (r) { return r.map(function (v) { return v * S; }); });
+    h.foot = foot;
+    h.plat = hy > 0 ? spec.clear * S * .9 + 8 : 0;
+    h.clear = Math.max(spec.clear * S, h.plat + 36);
+    var c0 = X.children.length, g0 = glowSpots.length;
     spec.build(h);
+    for (var ci = c0; ci < X.children.length; ci++) {
+      var ch = X.children[ci];
+      if (Math.hypot(ch.position.x - h.x, ch.position.z - h.z) > 1) continue; /* the lake and its bridge stay as drawn */
+      ch.scale.multiplyScalar(S); ch.position.y = ch.position.y * S + hy;
+    }
+    for (var gi = g0; gi < glowSpots.length; gi += 3) {
+      glowSpots[gi] = h.x + (glowSpots[gi] - h.x) * S; glowSpots[gi + 1] = glowSpots[gi + 1] * S + hy; glowSpots[gi + 2] = h.z + (glowSpots[gi + 2] - h.z) * S;
+    }
+    /* the cloud platform: a soft round mound of cloud with gentle sides */
+    if (hy > 0) {
+      var R = h.plat, slope = 36;
+      var pm = lathe([[R + slope, -.2], [R + slope * .6, hy * .35], [R + slope * .25, hy * .82], [R, hy], [R * .5, hy + .15], [0, hy + .15]], std(0xffffff, 1, 0), X, 48);
+      pm.position.set(h.x, 0, h.z); pm.userData.cloudPlatform = true;
+    }
     /* the door point, a few steps in front of the doors, and the way out */
     h.out = { x: Math.sin(h.rot), z: Math.cos(h.rot) };
-    h.door = { x: h.x + h.out.x * spec.door, z: h.z + h.out.z * spec.door };
+    h.door = { x: h.x + h.out.x * spec.door * S, z: h.z + h.out.z * spec.door * S };
   });
+  /* the height of the cloud platforms under a point of the garden */
+  function platformY(x, z) {
+    var y = 0;
+    for (var k = 1; k < SUTRA_HALLS.length; k++) {
+      var sh = SUTRA_HALLS[k];
+      if (!sh.plat) continue;
+      var d = Math.hypot(x - sh.x, z - sh.z);
+      if (d < sh.plat) y = Math.max(y, sh.y);
+      else if (d < sh.plat + 36) y = Math.max(y, sh.y * THREE.MathUtils.smoothstep(sh.plat + 36 - d, 0, 36));
+    }
+    return y;
+  }
   function hallFootHit(sh, x, z) {
     var dx = x - sh.x, dz = z - sh.z;
     if (sh.foot.r && Math.hypot(dx, dz) < sh.foot.r) return true;
@@ -8715,7 +8750,8 @@ function initHall() {
     for (var i = 0; i <= n; i++) {
       var a = sp[Math.max(0, i - 1)], b = sp[Math.min(n, i + 1)], tx = b.x - a.x, tz = b.z - a.z, tl = Math.hypot(tx, tz) || 1;
       var nx = -tz / tl, nz = tx / tl, p = sp[i], wv = wdt / 2 * (1 + .1 * Math.sin(i * .7));
-      pos.push(p.x + nx * wv, .08, p.z + nz * wv, p.x - nx * wv, .08, p.z - nz * wv);
+      var py1 = platformY(p.x + nx * wv, p.z + nz * wv) + .08, py2 = platformY(p.x - nx * wv, p.z - nz * wv) + .08;
+      pos.push(p.x + nx * wv, py1, p.z + nz * wv, p.x - nx * wv, py2, p.z - nz * wv);
       nor.push(0, 1, 0, 0, 1, 0);
       var v = i * len / n / 8; uv.push(0, v, wdt / 8, v);
       if (i < n) { var k = i * 2; idx.push(k, k + 2, k + 1, k + 1, k + 2, k + 3); }
@@ -8740,27 +8776,23 @@ function initHall() {
     return false;
   }
   function D(id) { var hh = hallById(id); return [hh.door.x, hh.door.z]; }
-  [
-    [[100, 128], [140, 133], [190, 130], [222, 142], D("bazheng")],
-    [D("bazheng"), [232, 185], [262, 232], [305, 262], [340, 310], [356, 355], D("dizang")],
-    [D("dizang"), [352, 430], [340, 500], [312, 560], [270, 600], D("liuhe")],
-    [[40, 252], [48, 295], [80, 335], [120, 350], [140, 357]],
-    [D("liuhe"), [190, 608], [120, 612], [60, 640], [10, 672], D("shishan")],
-    [D("shishan"), [-80, 690], [-150, 672], [-210, 640], D("linzhong")],
-    [D("linzhong"), [-268, 560], [-310, 505], [-345, 450], [-366, 412], D("wuliangshou")],
-    [D("wuliangshou"), [-345, 335], [-300, 282], [-245, 250], [-205, 215], [-190, 178], [bridge.x1 + 1, bridge.z]],
-    [[bridge.x1 + 1, bridge.z], [-165, 150], [-132, 136], [-100, 128]],
-    [[30, 250], [14, 330], [-6, 420], [-18, 520], [-28, 610], D("shishan")]
-  ].forEach(function (p) { stonePath(p, 8); });
+  /* 中軸: one broad way of light from the gateway to the main hall */
+  stonePath([[0, 252], [0, 420], [0, 640], [0, 880], [0, 1100], [0, 1262]], 16);
+  /* a branch from the axis to each hall, and one round the lake to its bridge */
+  SUTRA_HALLS.forEach(function (sh) {
+    if (sh.id === "jingang" || sh.id === "amituo") return;
+    var d = [sh.door.x, sh.door.z];
+    stonePath([[0, d[1]], [d[0] * .5, d[1]], d], 9);
+  });
+  stonePath([[0, lake.z], [(bridge.x1 + 1) * .5, lake.z], [bridge.x1 + 1, bridge.z]], 9);
   /* pines beside the halls */
-  [[300, 192, 1.2, .3], [300, 108, 1, 1.4], [6, 760, 1.3, 2], [-66, 760, 1.1, .7], [-452, 448, 1.2, 0], [-452, 330, 1, 2],
-   [190, 700, 1.1, 1], [268, 700, 1, 2.4], [-292, 640, .9, 1.7], [415, 440, 1.1, 1]].forEach(function (p) {
+  [].forEach(function (p) {
     pine(p[0], p[1], p[2], p[3]); extraPosts.push([p[0], p[1], 4.5 * p[2]]);
   });
   /* low mist drifting between the halls: the 太上仙境 feel */
   var mistPts = [];
   for (var mi = 0; mi < 900; mi++) {
-    var mx = -520 + Math.random() * 1040, mz = 95 + Math.random() * 760;
+    var mx = -620 + Math.random() * 1240, mz = 95 + Math.random() * 1180;
     if (Math.abs(mx) < 70 && mz < 140) continue;
     mistPts.push(mx, 2 + Math.random() * 9, mz);
   }
@@ -8779,7 +8811,9 @@ function initHall() {
   X.add(new THREE.Points(glowGeo, glowMat));
 
   /* --- the hill with its pavilion and stone stairs --- */
-  var hill = { x: 150, z: 452, r: 92 };
+  var hill = { x: 330, z: 330, r: 92 };
+  /* a way from the axis up to the pavilion on the cloud hill */
+  stonePath([[0, 272], [150, 258], [hill.x - 6, hill.z - 96]], 8);
   var hillTex = texRepeat(grassTex.clone(), 16, 5); hillTex.needsUpdate = true;
   var mound = lathe([[92, -.2], [78, 7], [60, 19], [42, 33], [26, 41.5], [14, 44], [0, 44]], std(0xffffff, .97, 0, { map: hillTex }), X, 40);
   mound.position.set(hill.x, 0, hill.z);
@@ -8830,7 +8864,7 @@ function initHall() {
   function grove(x0, x1, z0, z1, n) {
     for (var i = 0; i < n; i++) culmPlaces.push([rnd(x0, x1), rnd(z0, z1)]);
   }
-  grove(88, 150, -70, 100, 80); grove(-150, -88, -70, 100, 80); grove(-128, -110, 250, 330, 40); grove(78, 128, 230, 330, 70);
+  grove(88, 150, -70, 100, 80); grove(-150, -88, -70, 100, 80);
   /* new groves frame each hall but keep clear of its doors, the paths and the waters */
   function groveClear(x, z) {
     if (inPond(x, z, -.15) || inLake(x, z, -8)) return false;
@@ -8842,10 +8876,9 @@ function initHall() {
     }
     return !nearPath(x, z, 9);
   }
-  [[-250, -160, 40, 100, 90], [-480, -430, 300, 480, 120], [-345, -215, 630, 720, 160], [305, 360, 90, 215, 90],
-   [425, 475, 320, 470, 80], [120, 200, 690, 770, 90], [-140, 40, 540, 620, 120], [-210, -110, 430, 530, 120],
-   [260, 330, 500, 570, 70], [-120, -40, 735, 790, 70], [60, 140, 500, 560, 60], [380, 470, 520, 640, 90],
-   [-470, -380, 520, 640, 90], [-200, -130, 240, 330, 70]].forEach(function (gr) {
+  [[-580, -460, 240, 1180, 300], [460, 580, 240, 1180, 300], [-200, -120, 600, 700, 60], [120, 200, 620, 720, 60],
+   [-200, -110, 860, 950, 60], [110, 200, 880, 960, 60], [-280, -130, 1150, 1270, 90], [130, 280, 1150, 1270, 90],
+   [-200, -130, 240, 330, 70]].forEach(function (gr) {
     for (var i = 0; i < gr[4]; i++) { var x = rnd(gr[0], gr[1]), z = rnd(gr[2], gr[3]); if (groveClear(x, z)) culmPlaces.push([x, z]); }
   });
   var culms = new THREE.InstancedMesh(culmGeo, std(0xffffff, .55, 0, { map: culmTex }), culmPlaces.length);
@@ -8871,7 +8904,7 @@ function initHall() {
     return std(c, .18, .55, { emissive: new THREE.Color(c), emissiveIntensity: .55 });
   });
   function jewelTree(x, z, sc) {
-    var g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = rnd(0, 6.3); X.add(g);
+    var g = new THREE.Group(); g.position.set(x, platformY(x, z), z); g.rotation.y = rnd(0, 6.3); X.add(g);
     cyl(.55 * sc, 1.25 * sc, 16 * sc, GOLD_L, 0, 8 * sc, 0, g, 10);
     for (var b = 0; b < 3; b++) {
       var a = b * 2.1 + rnd(-.3, .3);
@@ -8894,7 +8927,7 @@ function initHall() {
       var a = pathPts[Math.max(0, i - 1)], b = pathPts[Math.min(pathPts.length - 1, i + 1)];
       var tx = b[0] - a[0], tz = b[1] - a[1], tl = Math.hypot(tx, tz) || 1, side = (i / 7) % 2 ? 1 : -1;
       var x = pathPts[i][0] - tz / tl * 21 * side, z = pathPts[i][1] + tx / tl * 21 * side;
-      if (Math.hypot(x - 24, z - 292) < 80) continue; /* keep the great gateway clear */
+      if (Math.hypot(x - 0, z - 1200) < 80) continue; /* keep the great gateway clear */
       if (!groveClear(x, z) && nearPath(x, z, 9)) {
         /* groveClear refuses spots by the path; we want those, so test the rest by hand */
         var ok = !(inPond(x, z, -.15) || inLake(x, z, -6)) && Math.hypot(x - hill.x, z - hill.z) > hill.r + 6 && !(Math.abs(x) < 112 && z < 140) && !nearPath(x, z, 8);
@@ -8931,7 +8964,7 @@ function initHall() {
   var petals = new THREE.Points(petalGeo, new THREE.PointsMaterial({ map: petalTex, size: 1.9, vertexColors: true, transparent: true, opacity: .95, depthWrite: false, alphaTest: .04, fog: true }));
   petals.frustumCulled = false; petals.renderOrder = 4; X.add(petals);
   var moteGeo = new THREE.BufferGeometry(), motePts = [];
-  for (var mo = 0; mo < 1100; mo++) motePts.push(rnd(-480, 480), rnd(3, 46), rnd(95, 815));
+  for (var mo = 0; mo < 1100; mo++) motePts.push(rnd(-580, 580), rnd(3, 60), rnd(95, 1260));
   moteGeo.setAttribute("position", new THREE.Float32BufferAttribute(motePts, 3));
   var moteMat = new THREE.PointsMaterial({ map: fireTex, size: 2.6, color: 0xffe2a0, transparent: true, opacity: .75, depthWrite: false, blending: THREE.AdditiveBlending, fog: true });
   moteMat.onBeforeCompile = function (shader) {
@@ -9051,15 +9084,15 @@ function initHall() {
     });
     /* a halo of light over every hall of the palace */
     var haloPts = [0, 120, 40];
-    for (var k = 1; k < SUTRA_HALLS.length; k++) haloPts.push(SUTRA_HALLS[k].x, 70, SUTRA_HALLS[k].z);
+    for (var k = 1; k < SUTRA_HALLS.length; k++) haloPts.push(SUTRA_HALLS[k].x, 120 + (SUTRA_HALLS[k].y || 0), SUTRA_HALLS[k].z);
     var haloGeo = new THREE.BufferGeometry(); haloGeo.setAttribute("position", new THREE.Float32BufferAttribute(haloPts, 3));
     var halos = new THREE.Points(haloGeo, new THREE.PointsMaterial({ map: fireTex, size: 150, color: 0xffe3a8, transparent: true, opacity: .32, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
     halos.renderOrder = 6; X.add(halos);
     /* banks of cloud where the ridges were, and cloud rising round the edges */
     var bank = [];
     for (var b = 0; b < 220; b++) {
-      var a = Math.random() * 6.283, rr = rnd(700, 1400);
-      bank.push(rr * Math.sin(a), rnd(-30, 90), 400 + rr * Math.cos(a));
+      var a = Math.random() * 6.283, rr = rnd(950, 1600);
+      bank.push(rr * Math.sin(a), rnd(-30, 90), 650 + rr * Math.cos(a));
     }
     var bankGeo = new THREE.BufferGeometry(); bankGeo.setAttribute("position", new THREE.Float32BufferAttribute(bank, 3));
     var bankMat = cloudMat.clone(); bankMat.size = 520; bankMat.opacity = .5; bankMat.onBeforeCompile = cloudMat.onBeforeCompile;
@@ -9071,7 +9104,7 @@ function initHall() {
     var jadeCol = std(0xf6f4ec, .3, .05, { emissive: new THREE.Color(0xfff0d8), emissiveIntensity: .4 });
     var lightGold = std(0xf3cf7a, .3, .6, { emissive: new THREE.Color(0xffc860), emissiveIntensity: .55 });
     /* 天宮之門: a three-bay jade gateway with golden roofs where the path leaves the terrace */
-    var gp = { x: 24, z: 292, rot: Math.atan2(-16, 80) };
+    var gp = { x: 0, z: 1200, rot: 0 };
     /* built at a tenth of real size below, then scaled up so the middle bay
        is about 5 m wide and the main roof about 12 m high: a person walking
        through stands well under a third of its height */
@@ -9119,7 +9152,7 @@ function initHall() {
     });
     var lampPts = [];
     for (var l = 0; l < 220; l++) {
-      var lx = rnd(-500, 500), lz = rnd(100, 820);
+      var lx = rnd(-600, 600), lz = rnd(100, 1260);
       if (Math.abs(lx) < 90 && lz < 140) continue;
       lampPts.push(lx, rnd(5, 26), lz);
     }
@@ -9176,11 +9209,11 @@ function initHall() {
     if (!h) return;
     var pts = [];
     for (var i = 0; i < 46; i++) {
-      var w = toWorld(h, rnd(-78, 78), rnd(-92, -30));
-      pts.push(w.x, rnd(6, 70), w.z);
+      var w = toWorld(h, rnd(-150, 150), rnd(-180, -70));
+      pts.push(w.x, rnd(20, 140) + h.y, w.z);
     }
     var geo = new THREE.BufferGeometry(); geo.setAttribute("position", new THREE.Float32BufferAttribute(pts, 3));
-    var m = cloudMat.clone(); m.size = 150; m.opacity = .5; m.onBeforeCompile = cloudMat.onBeforeCompile;
+    var m = cloudMat.clone(); m.size = 240; m.opacity = .5; m.onBeforeCompile = cloudMat.onBeforeCompile;
     if (cloudMat.customProgramCacheKey) m.customProgramCacheKey = cloudMat.customProgramCacheKey;
     var billow = new THREE.Points(geo, m); billow.renderOrder = 2; X.add(billow);
   })();
@@ -9196,7 +9229,7 @@ function initHall() {
     var spots = [[-35, 620, 150, 1.7], [28, 780, 210, 2.3], [70, 600, 120, 1.4], [115, 860, 190, 2.1], [160, 640, 140, 1.6], [205, 820, 230, 2.4], [250, 700, 110, 1.5], [300, 900, 200, 2.0], [335, 650, 170, 1.8]];
     var fallPts = [], fallSeed = [];
     spots.forEach(function (sp, n) {
-      var a = sp[0] * Math.PI / 180, x = Math.sin(a) * sp[1], z = 400 - Math.cos(a) * sp[1];
+      var a = sp[0] * Math.PI / 180, x = Math.sin(a) * sp[1] * 1.45, z = 650 - Math.cos(a) * sp[1] * 1.45; sp[2] += 110;
       var g = new THREE.Group(); g.position.set(x, sp[2], z); g.scale.setScalar(sp[3]); g.rotation.y = rnd(0, 6.28);
       lathe([[0, -44], [5, -38], [11, -28], [17, -17], [23, -8], [27, -2.5], [28.5, 0], [0, 0]], isleJade, g, 40);
       cyl(28.2, 28.2, .8, isleTop, 0, .4, 0, g, 40);
@@ -9284,14 +9317,12 @@ function initHall() {
   X.traverse(function (o) { if (o.isMesh) { o.castShadow = false; o.receiveShadow = false; } });
 
   /* --- walking in the garden --- */
-  var gardenBounds = { minX: -470, maxX: 470, minZ: hall.frontZ + 3.2, maxZ: 790 };
+  var gardenBounds = { minX: -600, maxX: 600, minZ: hall.frontZ + 3.2, maxZ: 1290 };
   var gardenBlocks = [
     { minX: 68, maxX: 118, minZ: 143, maxZ: 209 },          /* library and hydrangeas */
-    { minX: -124, maxX: -96, minZ: 196, maxZ: 232 },         /* waterfall cliff */
-    { minX: -132, maxX: -106, minZ: 248, maxZ: 332 },        /* bamboo by the west lane */
-    { minX: 76, maxX: 130, minZ: 228, maxZ: 332 }            /* bamboo by the library */
+    { minX: -86, maxX: -58, minZ: 196, maxZ: 232 }            /* waterfall cliff */
   ];
-  var gardenPosts = porchCols.concat([[-82, 118, 4.5], [84, 116, 4.5], [-4, 222, 4], [-112, 160, 5],
+  var gardenPosts = porchCols.concat([[-82, 118, 4.5], [84, 116, 4.5], [-92, 262, 4], [-112, 160, 5],
     [-24, 118, 2], [24, 118, 2], [-60, 128, 2], [60, 128, 2], [66, 150, 2], [66, 206, 2]]).concat(extraPosts);
   var hillProfile = [[92, 0], [78, 7], [60, 19], [42, 33], [26, 41.5], [14, 44], [0, 44]];
   function hillHeight(r) {
@@ -9318,7 +9349,7 @@ function initHall() {
     if (r < hill.r) return Math.hypot(x - hill.x, z - hill.z + 2) < 9 ? 45.2 : hillHeight(hill.z - z) + .5;
     if (onBoardwalk(x, z) && inPond(x, z, -.1)) return onDeck(x, z) ? deck.y : 1.55;
     if (onBridge(x, z)) return 2;
-    return z < hall.frontZ + 23 ? .35 : .05;
+    return Math.max(z < hall.frontZ + 23 ? .35 : .05, platformY(x, z));
   }
   function gardenBlocked(x, z) {
     if (inPond(x, z, -.04) && !onBoardwalk(x, z)) return true;
