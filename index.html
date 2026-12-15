@@ -434,9 +434,64 @@
     #offerings { height: 56px; }
   }
   @media (max-height: 540px) and (max-width: 424px) { #hallNav { top: var(--top); } }
+#raising {display:none}
+.raising #raising {display:grid;place-items:center;position:fixed;inset:0;z-index:9;letter-spacing:.5em;color:#f9dfaa;background:#0f292b;font:28px DFKai-SB,serif}
+#err {z-index:10}
+.garden {--glass:linear-gradient(135deg,#153332eb,#102323df);--rim:#ecc17899}
+.garden #offerings,.garden #player,.garden #study,.garden #views,.garden #labelBtn,.garden #ceilingBtn,body:not(.garden) #walkStops {display:none!important}
+.garden #shade {background:linear-gradient(#092c3c66, transparent 15%,transparent 82%,#001b1c66)}
+.garden #pad {background:radial-gradient(#152f3160,#081c20b0);border-color:#ffd696aa}
+#walkStops {position:absolute;bottom:var(--bottom);left:50%;transform:translateX(-50%);display:flex;align-items:center;border-radius:36px;padding:5px;white-space:nowrap;gap:2px;pointer-events:auto}
+#walkStops button {height:43px;gap:6px;min-width:76px;padding:0 17px;letter-spacing:.18em;font-size:16px;color:#ffedc1;border-radius:23px}
+#walkStops button svg {width:25px;height:23px;stroke-width:2.1}
+#walkStops button[aria-pressed=true] {color:#2e291a;background:linear-gradient(160deg,#ffefcb,#dcad63);box-shadow:inset 0 0 0 2px #ffecb2a8}
+#walkStops button:hover {box-shadow:inset 0 0 0 1px #ffd28abb}
+#hallList {width:min(318px,92vw);max-height:calc(100dvh - var(--top) - 85px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
+#hallList button {flex:none;display:flex;height:auto;align-items:start;justify-content:center;gap:4px;flex-direction:column;position:relative;padding:9px 15px;letter-spacing:.08em}
+#hallList strong {font-weight:500;font-size:16px}
+#hallList small {font-size:12px; color:inherit;opacity:.82}
+#hallList button:after {content:"›";position:absolute;top:50%;transform:translateY(-50%);right:15px;font:20px serif}
+#views {width:max-content;max-width:97vw}
+#views #mapBtn {color:#ffdd9e}
+#study {position:absolute;right:var(--pad);bottom:var(--bottom);padding:14px 20px;color:#ffdfa9;text-align:center;letter-spacing:.08em;border-radius:32px}
+#study strong {font-size:15px;font-weight:500}
+@media(max-width:1040px) {
+ #views button {padding:0 9px} #views #sitBtn {width:auto}
+ #study {bottom:calc(var(--bottom) + 82px)}
+}
+@media(max-width:850px){
+ #views {top:calc(var(--top) + 50px);height:40px;left:50%;white-space:nowrap}
+ #views button {padding:0 10px;font-size:14px}
+ #views button svg {display:none}
+ #walkStops button {padding:0 12px;font-size:14px;min-width:60px}
+ #toast {top:calc(var(--top) + 100px)!important}
+ .garden #toast {top:calc(var(--top) + 54px)!important}
+}
+@media(max-width:610px){
+ .garden #moveWrap {bottom:calc(var(--bottom) + 69px)}
+ #walkStops button {height:39px}
+ #walkStops button svg {height:19px;width:21px}
+ #study {padding:8px;max-width:calc(100vw - 160px)}
+ #study strong {font-size:14px;}
+ #views button {padding:0 8px;font-size:13px}
+}
+@media(max-height:540px){
+ #walkStops {bottom:10px}
+ #walkStops button {height:33px;font-size:13px}
+ #moveWrap,#study,#player {bottom:calc(var(--bottom) + 65px)}
+ .garden #moveWrap {bottom:var(--bottom)}
+ #views {height:36px;left:54%;top:var(--top)}
+ #views button {font-size:12px;padding:0 7px}
+}
+@media(max-height:540px) and (max-width:660px){#views{left:50%;top:calc(var(--top) + 44px)} .garden #moveWrap {bottom:70px}}
+@media(max-width:360px){#views button{padding:0 6px} #walkStops button {padding:0 9px;min-width:52px}}
+
+#walkStops #enterMain {color:#ffe6ac;background:#eed39b18;border:1px solid #f7c98c70}
+ @media(max-width:470px){#walkStops button {min-width:0;padding:0 10px;font-size:14px;letter-spacing:.06em}#walkStops button svg{display:none}}
+ @media(max-width:350px){#walkStops button{padding:0 7px;font-size:13px}}
 </style>
 </head>
-<body>
+<body class="raising">
 <svg class="defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
   <defs>
     <symbol id="lotus" viewBox="0 0 64 54">
@@ -454,11 +509,14 @@
     <symbol id="eye" viewBox="0 0 24 24"><path d="M1.8 12S5.4 4.8 12 4.8 22.2 12 22.2 12 18.6 19.2 12 19.2 1.8 12 1.8 12Z"/><circle cx="12" cy="12" r="3.3"/></symbol>
   </defs>
 </svg>
+<div id="raising" role="status">竹林精舍</div>
 <main id="stage" aria-label="金剛講堂，西方三聖佛堂。拖曳環顧，WASD 或方向鍵移動。"></main>
 <div id="shade"></div>
 <div id="controls">
   <header id="brand"><svg aria-hidden="true"><use href="#lotus"/></svg><h1>金剛講堂</h1></header>
   <nav id="views" class="glass" aria-label="參禮方式">
+    <button type="button" id="mapBtn" title="返回天宮全景">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m2 6 7-3 6 3 7-3v15l-7 3-6-3-7 3ZM9 3v15m6-12v15"/></svg>天宮</button>
     <button type="button" id="walkBtn" aria-pressed="true">
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="13.5" cy="4" r="2"/><path d="m5.5 12.8 1.4-3.7L12 7l3 4 4 1m-7-5-2 7 4.7 2.5 1.5 5M10 14l-1.5 4-4 3.2"/></svg>步行
     </button>
@@ -529,6 +587,11 @@
       <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6-5.4-6-10a6 6 0 0 1 12 0c0 4.6-6 10-6 10Z"/><circle cx="12" cy="11" r="2.2"/></svg>雙擊地面前往</span>
     </div>
   </div>
+  <nav id="walkStops" class="glass" aria-label="天宮景點">
+    <button type="button" data-stop="court"><svg aria-hidden="true"><use href="#lotus"/></svg>雲臺</button>
+    <button type="button" data-stop="pond">蓮池</button><button type="button" data-stop="path">寶樹</button><button type="button" data-stop="gate">天門</button><button type="button" data-stop="aerial">鳥瞰</button><button type="button" id="enterMain">入主殿</button>
+  </nav>
+  <section id="study" class="glass" aria-label="本堂講題" hidden><strong id="studyName"></strong></section>
   <nav id="offerings" class="glass" aria-label="禮佛與供養">
     <button type="button" id="lampBtn" aria-pressed="true">
       <svg viewBox="0 0 40 40" aria-hidden="true">
@@ -7504,6 +7567,7 @@ function initHall() {
       return;
     }
     if (e.code === "Escape" && openPanel) { closePanel(true); return; }
+    if (e.code === "Escape" && hallList && !hallList.hidden) { setHallNav(false); hallNavBtn.focus(); return; }
     if (e.code === "KeyH") { closePanel(); setQuiet(restore.hidden); }
     if (e.code === "Escape" && !restore.hidden) setQuiet(false);
   });
@@ -7589,6 +7653,7 @@ function initHall() {
 
   function frame() {
     requestAnimationFrame(frame);
+    if (document.hidden) return;
     var nowMs = performance.now();
     var dt = Math.min((nowMs - lastNow) / 1000, 0.12);
     lastNow = nowMs;
@@ -7665,7 +7730,7 @@ function initHall() {
         sky.position.copy(camera.position);
         hillRings.forEach(function (rg) { rg.position.x = camera.position.x; rg.position.z = camera.position.z; });
         gardenTime.value = reduced ? 0 : elapsed;
-        if (!reduced) fairyStep(dt);
+        if (!reduced) { fairyStep(dt); craneStep(); }
         if (!reduced) gardenAnimated.forEach(function (strip, i) {
           strip.rotation.x = Math.sin(elapsed * .9 + i * .8) * .09 + Math.sin(elapsed * 2.3 + i) * .025;
         });
@@ -7690,7 +7755,7 @@ function initHall() {
   scene.add(interior);
   var exterior = new THREE.Group(); exterior.visible = false; scene.add(exterior);
   var X = exterior;
-  var zone = "inside";
+  var zone = "inside", starting = true;
   var hallFog = scene.fog, gardenFog = new THREE.Fog(0xf1dcc2, 260, 1800);
   var gardenTime = { value: 0 };
   var gardenAnimated = [];
@@ -9111,7 +9176,66 @@ function initHall() {
       }
     });
     cloudFloor = std(0xffffff, 1, 0, { map: texRepeat(cloudFloorTex, 26, 26), emissive: new THREE.Color(0xfff2e2), emissiveMap: cloudFloorTex, emissiveIntensity: .42 });
-    ground.material = cloudFloor;
+    var cloudSeaMat = new THREE.ShaderMaterial({
+      uniforms: {
+        time: gardenTime, top: skyUniforms.top, horizon: skyUniforms.horizon,
+        sunColor: skyUniforms.sunColor, sunDir: skyUniforms.sunDir, stars: skyUniforms.stars,
+        fogColor: { value: new THREE.Color() }, fogNear: { value: 260 }, fogFar: { value: 1800 }
+      },
+      fog: true,
+      vertexShader: [
+        "varying vec3 vWorld;",
+        "#include <fog_pars_vertex>",
+        "void main(){",
+        "  vec4 w = modelMatrix * vec4(position, 1.0);",
+        "  vWorld = w.xyz;",
+        "  vec4 mvPosition = viewMatrix * w;",
+        "  gl_Position = projectionMatrix * mvPosition;",
+        "  #include <fog_vertex>",
+        "}"
+      ].join("\n"),
+      fragmentShader: [
+        "uniform float time, stars;",
+        "uniform vec3 top, horizon, sunColor, sunDir;",
+        "varying vec3 vWorld;",
+        "#include <fog_pars_fragment>",
+        "float csH(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }",
+        "float csN(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f);",
+        "  return mix(mix(csH(i), csH(i+vec2(1.,0.)), f.x), mix(csH(i+vec2(0.,1.)), csH(i+vec2(1.,1.)), f.x), f.y); }",
+        "float csF(vec2 p){ float a=0., w=.5; mat2 m=mat2(1.62,1.18,-1.18,1.62);",
+        "  for(int i=0;i<4;i++){ a+=csN(p)*w; p=m*p; w*=.5; } return a; }",
+        "void main(){",
+        "  vec2 w = vWorld.xz;",
+        "  vec2 uv1 = w * 0.0062 + vec2(time * 0.012, time * 0.005);",
+        "  vec2 uv2 = w * 0.0155 + vec2(-time * 0.008, time * 0.009);",
+        "  float b1 = csF(uv1);",
+        "  float b2 = csF(uv2 + vec2(b1 * 0.65, -b1 * 0.48));",
+        "  float puff = smoothstep(0.26, 0.76, b1 * 0.56 + b2 * 0.44);",
+        "  float crest = smoothstep(0.48, 0.84, b2 * 0.66 + b1 * 0.34);",
+        "  float dx = csF(uv1 + vec2(0.05, 0.0)) - b1;",
+        "  float dz = csF(uv1 + vec2(0.0, 0.05)) - b1;",
+        "  vec3 nrm = normalize(vec3(-dx * 4.5, 1.0, -dz * 4.5));",
+        "  float lit = clamp(dot(nrm, normalize(sunDir + vec3(0.0, 0.55, 0.0))), 0.0, 1.0);",
+        "  float dayK = 1.0 - stars * 0.78;",
+        /* warm cloud-white: lavender-grey hollows, cream billows, sunlit crests */
+        "  vec3 valleyCol = mix(vec3(0.16, 0.18, 0.30), mix(vec3(0.74, 0.73, 0.80), horizon * 0.9, 0.24), dayK);",
+        "  vec3 midCol = mix(vec3(0.26, 0.29, 0.42), mix(vec3(0.93, 0.90, 0.86), horizon, 0.18), dayK);",
+        "  vec3 peakCol = mix(vec3(0.46, 0.50, 0.66), vec3(1.0, 0.98, 0.94), dayK);",
+        "  vec3 col = mix(valleyCol, midCol, puff);",
+        "  col = mix(col, peakCol, crest * (0.64 + 0.36 * lit));",
+        "  col += sunColor * (pow(lit, 2.2) * crest * 0.22 + puff * 0.05) * dayK;",
+        "  float sanctGlow = exp(-length((w - vec2(0.0, 420.0)) / vec2(460.0, 720.0)));",
+        "  col += vec3(0.12, 0.09, 0.04) * sanctGlow * 0.4;",
+        "  float rim = smoothstep(700.0, 1700.0, length(w - vec2(0.0, 450.0)));",
+        "  col = mix(col, mix(horizon, vec3(0.96, 0.94, 0.90), 0.3 * dayK), rim * 0.8);",
+        "  gl_FragColor = vec4(col, 1.0);",
+        "  #include <colorspace_fragment>",
+        "  #include <fog_fragment>",
+        "}"
+      ].join("\n")
+    });
+    ground.material = cloudSeaMat;
+    ground.userData.noMerge = true;
     var cloudHill = std(0xffffff, 1, 0, { map: texRepeat(cloudFloorTex.clone(), 5, 3), emissive: new THREE.Color(0xfff2e2), emissiveIntensity: .38 });
     cloudHill.map.needsUpdate = true; cloudHill.emissiveMap = cloudHill.map;
     mound.material = cloudHill;
@@ -9173,27 +9297,202 @@ function initHall() {
   (function () {
     var jadeCol = std(0xf6f4ec, .3, .05, { emissive: new THREE.Color(0xfff0d8), emissiveIntensity: .4 });
     var lightGold = std(0xf3cf7a, .3, .6, { emissive: new THREE.Color(0xffc860), emissiveIntensity: .55 });
-    /* 天宮之門: a three-bay jade gateway with golden roofs where the path leaves the terrace */
     var gp = { x: 0, z: 1200, rot: 0 };
-    /* built at a tenth of real size below, then scaled up so the middle bay
-       is about 5 m wide and the main roof about 12 m high: a person walking
-       through stands well under a third of its height */
-    var GATE_S = 3.6;
-    var gate = new THREE.Group(); gate.position.set(gp.x, 0, gp.z); gate.rotation.y = gp.rot; gate.scale.setScalar(GATE_S); X.add(gate); gate.updateMatrixWorld(true);
-    [-18, -7, 7, 18].forEach(function (lx) {
-      var hgt = Math.abs(lx) > 10 ? 24 : 32;
-      cyl(1.1, 1.3, hgt, jadeCol, lx, hgt / 2, 0, gate, 16);
-      cyl(2.2, 2.4, 1.4, lightGold, lx, .7, 0, gate, 16);
-      ball(1.3, lightGold, lx, hgt + .8, 0, gate);
-      var w = gate.localToWorld(new THREE.Vector3(lx, 0, 0)); extraPosts.push([w.x, w.z, 1.8 * GATE_S]);
+    var jadeShade = std(0xd4e0da, .44, .06, { emissive: new THREE.Color(0xc4dad4), emissiveIntensity: .16 });
+    var gateGoldRoof = std(0xf4be44, .30, .42, { map: lightTileTex, side: THREE.DoubleSide, emissive: new THREE.Color(0xd28016), emissiveIntensity: .34 });
+    var gateJadeRoof = std(0x168074, .34, .28, { map: lightTileTex, side: THREE.DoubleSide, emissive: new THREE.Color(0x0c453e), emissiveIntensity: .20 });
+    var gatePeacock = std(0x105954, .42, .22, { emissive: new THREE.Color(0x093532), emissiveIntensity: .18 });
+    var gateRed = std(0x982016, .42, .12, { emissive: new THREE.Color(0x52100a), emissiveIntensity: .22 });
+    var vermilion = std(0xbc2012, .35, .10, { emissive: new THREE.Color(0xff4218), emissiveIntensity: .85 });
+    var bronzeCauldron = std(0x886234, .34, .62, { emissive: new THREE.Color(0x4a3014), emissiveIntensity: .18 });
+    /* --- 迎仙玉臺: stepped white-jade ceremonial plaza beneath the Heavenly Gate --- */
+    var gz = 1200, gy = 3.6;
+    box(168, gy, 72, jadeCol, 0, gy / 2, gz, X);
+    box(172, .55, 76, jadeShade, 0, .28, gz, X);
+    box(170, .42, 74, lightGold, 0, gy + .08, gz, X);
+    /* broad front & back jade stairs (north facing 竹林 at z=1150..1164, south at z=1236..1250) */
+    for (var st = 0; st < 6; st++) {
+      var sh = gy * (6 - st) / 6;
+      box(46, sh, 2.5, jadeCol, 0, sh / 2, gz - 37.2 - st * 2.5, X);
+      box(46, .16, 2.55, lightGold, 0, sh + .02, gz - 37.2 - st * 2.5, X);
+      box(46, sh, 2.5, jadeCol, 0, sh / 2, gz + 37.2 + st * 2.5, X);
+    }
+    /* carved cloud-scroll jade balustrades framing the plaza edges */
+    [-1, 1].forEach(function (sd) {
+      for (var bx = 26; bx <= 82; bx += 7) {
+        [-1, 1].forEach(function (fz) {
+          var pz = gz + fz * 35;
+          box(1.2, 5.2, 1.2, jadeCol, sd * bx, gy + 2.6, pz, X);
+          ball(.85, lightGold, sd * bx, gy + 5.65, pz, X);
+        });
+      }
+      [-1, 1].forEach(function (fz) {
+        box(58, .75, .9, jadeCol, sd * 54, gy + 4.4, gz + fz * 35, X);
+        box(58, .22, .95, lightGold, sd * 54, gy + 4.86, gz + fz * 35, X);
+        box(58, .65, .8, jadeShade, sd * 54, gy + 1.4, gz + fz * 35, X);
+      });
     });
-    box(16, 2.2, 2.6, lightGold, 0, 30.6, 0, gate); box(12, 1.4, 2.2, jadeCol, -12.5, 22.6, 0, gate); box(12, 1.4, 2.2, jadeCol, 12.5, 22.6, 0, gate);
-    var plq = panel(11, 3.4, plaqueMat("淨土天宮"), 0, 27.4, 1.4, gate);
-    var plqB = panel(11, 3.4, plaqueMat("淨土天宮"), 0, 27.4, -1.4, gate); plqB.rotation.y = Math.PI;
-    mesh(roofGeometry(10.5, 3.6, 7, 3.4, 1.2), goldRoof, 0, 32, 0, gate);
-    mesh(roofGeometry(7.5, 3, 4.6, 2.6, 1), goldRoof, -12.5, 24.2, 0, gate);
-    mesh(roofGeometry(7.5, 3, 4.6, 2.6, 1), goldRoof, 12.5, 24.2, 0, gate);
-    glowSpots.push(gp.x, 34 * GATE_S, gp.z);
+
+    /* --- 四柱三間五樓太上天門 (Grand 4-Pillar, 3-Bay, 5-Roof Celestial Paifang) --- */
+    var gate = new THREE.Group(); gate.position.set(0, gy, gz); X.add(gate);
+    function gateDougong(x, y, z, sc) {
+      for (var d = 0; d < 3; d++) {
+        box((4.4 + d * 2.2) * sc, 1.4 * sc, (4.4 + d * 2.6) * sc, d % 2 ? gateRed : gatePeacock, x, y + d * 1.45 * sc, z, gate);
+        box((4.6 + d * 2.2) * sc, .24 * sc, (4.6 + d * 2.6) * sc, lightGold, x, y + (d * 1.45 + .72) * sc, z, gate);
+      }
+    }
+    function gateRoof(cx, cy, A, B, R, rise, lift, roofMat) {
+      var geo = roofGeometry(A, B, R, rise, lift), hgt = geo.userData.height;
+      var rm = new THREE.Mesh(geo, roofMat); rm.position.set(cx, cy, 0); gate.add(rm);
+      /* dark warm underside fascia so the roof reads solid from low angles */
+      box(A * 1.88, 1.4, B * 1.72, WOOD_D, cx, cy - .65, 0, gate);
+      /* gilded main ridge + upturned dragon-tail chiwen finials */
+      box(R * 2 + 2.4, 2.2, 2.2, lightGold, cx, cy + rise + .9, 0, gate);
+      [-1, 1].forEach(function (s) {
+        var fin = mesh(new THREE.TorusGeometry(2.4, .62, 8, 16, Math.PI * 1.35), lightGold, cx + s * (R + 1.5), cy + rise + 2.6, 0, gate);
+        fin.rotation.z = s > 0 ? -.45 : Math.PI + .45;
+      });
+      /* gilded hip ridges sweeping out to the four lifted corners */
+      [[-1, -1], [-1, 1], [1, -1], [1, 1]].forEach(function (c) {
+        var pts = [];
+        for (var i = 0; i <= 10; i++) {
+          var t = i / 10, xx = c[0] * (R + (A - R) * t), zz = c[1] * B * t;
+          pts.push([cx + xx, cy + hgt(xx, zz).y + .5, zz]);
+        }
+        pts.push([cx + c[0] * (A + 2.2), cy + lift + 2.8, c[1] * (B + 1.8)]);
+        tube(pts, .55, lightGold, gate);
+        ball(.95, lightGold, cx + c[0] * (A + 2.2), cy + lift + 3.0, c[1] * (B + 1.8), gate);
+      });
+    }
+
+    /* 4 sculpted jade pillars with carved drum pedestals (抱鼓石) & lotus capitals */
+    var pCoords = [[-60, 74, false], [-24, 98, true], [24, 98, true], [60, 74, false]];
+    pCoords.forEach(function (pc) {
+      var lx = pc[0], ph = pc[1], inner = pc[2];
+      var ped = lathe([[0, 0], [5.8, 0], [5.8, 1.8], [4.9, 2.6], [4.9, 5.2], [5.5, 6.2], [4.2, 7.6], [0, 7.6]], jadeCol, gate, 8);
+      ped.position.x = lx;
+      cyl(5.2, 5.2, .45, lightGold, lx, 6.2, 0, gate, 8);
+      /* carved fore-and-aft drum stones (抱鼓石) flanking every pillar base */
+      [-1, 1].forEach(function (fz) {
+        box(2.8, 7.8, 6.2, jadeCol, lx, 3.9, fz * 6.4, gate);
+        cyl(2.6, 2.6, 2.9, jadeCol, lx, 6.8, fz * 8.2, gate, 14).rotation.z = Math.PI / 2;
+        cyl(1.4, 1.4, 3.1, lightGold, lx, 6.8, fz * 8.2, gate, 12).rotation.z = Math.PI / 2;
+      });
+      /* tapered jade shaft with gilded collars & lotus capital */
+      cyl(inner ? 2.85 : 2.55, inner ? 3.35 : 2.95, ph - 7.6, jadeCol, lx, 7.6 + (ph - 7.6) / 2, 0, gate, 20);
+      [9.5, 13.5, ph - 16, ph - 8, ph - 2.4].forEach(function (by) {
+        cyl(inner ? 3.55 : 3.18, inner ? 3.55 : 3.18, .68, lightGold, lx, by, 0, gate, 20);
+      });
+      cyl(inner ? 4.4 : 3.8, inner ? 3.0 : 2.7, 2.8, lightGold, lx, ph - 1.4, 0, gate, 16);
+      extraPosts.push([lx, gz, 5.8]);
+    });
+
+    /* polychrome double architraves (額枋), carved gilt lattice panels & cloud brackets (雀替) */
+    /* center bay lintels (x = -24..24) */
+    box(48, 3.8, 4.6, gatePeacock, 0, 76, 0, gate);
+    box(48, .55, 5.0, lightGold, 0, 78.0, 0, gate);
+    box(48, .55, 5.0, lightGold, 0, 74.0, 0, gate);
+    panel(42, 2.6, bandMat, 0, 76, -2.4, gate).rotation.y = Math.PI;
+    panel(42, 2.6, bandMat, 0, 76,  2.4, gate);
+    box(48, 4.2, 5.0, gateRed, 0, 93, 0, gate);
+    box(48, .65, 5.4, lightGold, 0, 95.2, 0, gate);
+    box(48, .65, 5.4, lightGold, 0, 90.8, 0, gate);
+    /* side bay lintels (x = ±42) */
+    [-42, 42].forEach(function (sx) {
+      box(34, 3.2, 4.0, gatePeacock, sx, 60, 0, gate);
+      box(34, .48, 4.4, lightGold, sx, 61.7, 0, gate);
+      box(34, .48, 4.4, lightGold, sx, 58.3, 0, gate);
+      box(34, 3.6, 4.2, gateRed, sx, 71.5, 0, gate);
+      box(34, .55, 4.6, lightGold, sx, 73.4, 0, gate);
+      /* filigree struts between lower & upper side lintels */
+      for (var f = -11; f <= 11; f += 5.5) box(1.1, 8.4, 2.4, lightGold, sx + f, 65.8, 0, gate);
+      panel(28, 2.2, bandMat, sx, 60, -2.1, gate).rotation.y = Math.PI;
+      panel(28, 2.2, bandMat, sx, 60,  2.1, gate);
+    });
+    /* gilded cloud-scroll brackets (雀替) under every bay corner */
+    [[-21, 71.5], [21, 71.5], [-27, 56], [-57, 56], [27, 56], [57, 56]].forEach(function (qb) {
+      box(5.4, 4.4, 1.8, lightGold, qb[0], qb[1], 0, gate);
+      box(3.4, 2.4, 2.2, gateRed, qb[0], qb[1] + .6, 0, gate);
+    });
+
+    /* dougong corbel brackets supporting all 5 roofs */
+    [-16, -8, 0, 8, 16].forEach(function (dx) { gateDougong(dx, 95.6, 0, 1.08); });
+    [-52, -42, -32, 32, 42, 52].forEach(function (dx) { gateDougong(dx, 74.0, 0, .92); });
+    [-66, 66].forEach(function (dx) { gateDougong(dx, 58.5, 0, .78); });
+
+    /* 5 sweeping roofs: central golden double-eave crown, twin jade-gold side roofs, twin outer wing roofs */
+    gateRoof(0, 100.8, 35, 13.5, 22, 13.5, 4.6, gateGoldRoof);
+    /* central golden flame-pearl finial (摩尼寶珠) atop the main ridge */
+    cyl(2.6, 1.6, 1.8, lightGold, 0, 116.2, 0, gate, 16);
+    ball(2.3, lightGold, 0, 118.8, 0, gate, 1, 1.2, 1);
+    mesh(new THREE.ConeGeometry(1.1, 4.0, 10), lightGold, 0, 122.4, 0, gate);
+    /* twin side bay roofs (次樓) */
+    gateRoof(-43, 78.2, 23, 10.5, 14, 9.6, 3.6, gateJadeRoof);
+    gateRoof( 43, 78.2, 23, 10.5, 14, 9.6, 3.6, gateJadeRoof);
+    /* twin outer flying wing roofs (邊樓) */
+    gateRoof(-69, 62.2, 12, 7.6, 6.5, 6.4, 2.6, gateGoldRoof);
+    gateRoof( 69, 62.2, 12, 7.6, 6.5, 6.4, 2.6, gateGoldRoof);
+
+    /* grand framed imperial plaques: "竹林精舍" facing north (into garden), "太上仙境" facing south + upper golden crest */
+    box(34.5, 10.2, 2.4, ebony, 0, 84.5, 0, gate);
+    box(35.6, 11.2, 1.9, lightGold, 0, 84.5, 0, gate);
+    var plqN = panel(33.2, 9.0, plaqueMat("竹林精舍"), 0, 84.5, -1.32, gate); plqN.rotation.y = Math.PI;
+    panel(33.2, 9.0, plaqueMat("太上仙境"), 0, 84.5, 1.32, gate);
+    /* upper imperial crest tablet under the top ridge ("太上仙境" visible from both sides) */
+    box(17.2, 5.2, 2.6, lightGold, 0, 96.4, 0, gate);
+    var plqTopN = panel(16.0, 4.2, plaqueMat("太上仙境"), 0, 96.4, -1.42, gate); plqTopN.rotation.y = Math.PI;
+    panel(16.0, 4.2, plaqueMat("竹林精舍"), 0, 96.4, 1.42, gate);
+
+    /* 4 glowing crimson palace lanterns hanging in the side & outer bays */
+    [[-42, 58.2, 3.8], [42, 58.2, 3.8], [-68, 57.5, 2.9], [68, 57.5, 2.9]].forEach(function (ln) {
+      var lx = ln[0], ly = ln[1], lr = ln[2];
+      cyl(.22, .22, 8.2, lightGold, lx, ly - 4.1, 0, gate, 8);
+      ball(lr, vermilion, lx, ly - 8.2 - lr * 1.05, 0, gate, 1, 1.24, 1);
+      [ly - 8.2 - lr * 2.3, ly - 8.2].forEach(function (ry) { cyl(lr * .56, lr * .56, .75, lightGold, lx, ry, 0, gate, 14); });
+      cyl(.28, .62, 5.4, vermilion, lx, ly - 8.2 - lr * 2.3 - 3.1, 0, gate, 8);
+      glowSpots.push(lx, gy + ly - 8.2 - lr, gz);
+    });
+    glowSpots.push(0, gy + 118, gz);
+
+    /* twin ceremonial bronze-gold incense cauldrons (青銅仙鼎) flanking the northern approach */
+    [-40, 40].forEach(function (cx) {
+      var cz = gz - 24, dg = new THREE.Group(); dg.position.set(cx, gy, cz); X.add(dg);
+      lathe([[0, 0], [5.4, 0], [5.4, 1.2], [4.5, 2.2], [4.2, 3.2], [0, 3.2]], jadeCol, dg, 8);
+      [-2.1, 2.1].forEach(function (tx) { cyl(.55, .72, 3.6, bronzeCauldron, tx, 4.8, 0, dg, 10); });
+      cyl(.55, .72, 3.6, bronzeCauldron, 0, 4.8, 2.1, dg, 10);
+      lathe([[0, 5.8], [3.4, 6.2], [4.2, 8.0], [3.6, 10.2], [4.1, 11.2], [3.2, 11.2]], bronzeCauldron, dg, 20);
+      cyl(4.15, 4.15, .45, lightGold, 0, 10.9, 0, dg, 20);
+      [-3.9, 3.9].forEach(function (hx) {
+        var ear = mesh(new THREE.TorusGeometry(1.3, .32, 8, 16, Math.PI), lightGold, hx, 11.2, 0, dg);
+        ear.rotation.z = hx < 0 ? Math.PI / 2 : -Math.PI / 2;
+      });
+      var ember = new THREE.Sprite(new THREE.SpriteMaterial({ map: fireTex, color: 0xffc670, transparent: true, opacity: .68, blending: THREE.AdditiveBlending, depthWrite: false }));
+      ember.scale.set(9, 9, 1); ember.position.set(0, 12.6, 0); dg.add(ember);
+      extraPosts.push([cx, cz, 5.6]);
+      glowSpots.push(cx, gy + 12.5, cz);
+    });
+
+    /* --- 琉璃寶蓮燈: luminous lotus lamps lining the central Bamboo Cloud Avenue --- */
+    var pearl = std(0xfff0c4, .16, .12, { emissive: new THREE.Color(0xffbe54), emissiveIntensity: 1.45 });
+    var petalGlow = std(0xfff5ec, .36, .04, { emissive: new THREE.Color(0xffdcb2), emissiveIntensity: .38 });
+    for (var z = 562; z < 1146; z += 40) {
+      if ([540, 775, 1020].some(function (p) { return Math.abs(p - z) < 22; })) continue;
+      if (SUTRA_HALLS.some(function (h) { return h.door && Math.abs(h.door.z - z) < 18; })) continue;
+      [-1, 1].forEach(function (side) {
+        var x = side * 12.5, g = new THREE.Group(); g.position.set(x, platformY(x, z), z); X.add(g);
+        lathe([[0, 0], [2.1, 0], [2.1, .9], [1.4, 1.6], [0, 1.6]], jadeCol, g, 8);
+        cyl(.55, .82, 4.4, lightGold, 0, 3.6, 0, g, 8);
+        cyl(2.1, .82, 1.0, jadeCol, 0, 6.0, 0, g, 8);
+        cyl(2.2, 2.2, .26, lightGold, 0, 6.55, 0, g, 12);
+        ball(1.28, pearl, 0, 7.65, 0, g);
+        for (var k = 0; k < 8; k++) {
+          var a = k * Math.PI / 4;
+          var pt = ball(1, petalGlow, 1.52 * Math.sin(a), 7.08, 1.52 * Math.cos(a), g, .62, 1.08, .26);
+          pt.rotation.set(0, a, 0); pt.rotateX(.78);
+        }
+        extraPosts.push([x, z, 2.0]);
+      });
+    }
 
     /* a colonnade of light: golden arcs over the paths every so often */
     var arcGeo = new THREE.TorusGeometry(8.5, .22, 8, 40, Math.PI);
@@ -9405,6 +9704,74 @@ function initHall() {
     ao.instanceMatrix.needsUpdate = true; ao.renderOrder = 1; ao.frustumCulled = false; X.add(ao);
   })();
 
+  var immortalCranes = [];
+  (function () {
+    var U = THREE.BufferGeometryUtils;
+    function tint(geo, hex) {
+      var c = new THREE.Color(hex), n = geo.attributes.position.count, a = new Float32Array(n * 3);
+      for (var i = 0; i < n; i++) { a[i * 3] = c.r; a[i * 3 + 1] = c.g; a[i * 3 + 2] = c.b; }
+      geo.setAttribute("color", new THREE.BufferAttribute(a, 3));
+      return geo;
+    }
+    var W = 0xfaf8f2, K = 0x1f2529;
+    var body = U.mergeGeometries([
+      tint(new THREE.SphereGeometry(.85, 12, 8).scale(.72, .62, 2.2), W),
+      tint(new THREE.CylinderGeometry(.18, .26, 2.6, 7).rotateX(Math.PI * .44).translate(0, .35, 2.45), W),
+      tint(new THREE.SphereGeometry(.32, 10, 7).scale(.85, .85, 1.15).translate(0, .56, 3.62), W),
+      tint(new THREE.SphereGeometry(.16, 8, 6).translate(0, .78, 3.65), 0xd83226),
+      tint(new THREE.ConeGeometry(.13, 1.1, 6).rotateX(Math.PI * .5).translate(0, .52, 4.35), 0xd4a44a),
+      tint(new THREE.SphereGeometry(.55, 10, 6).scale(1.1, .25, 1.35).translate(0, .02, -2.05), K),
+      tint(new THREE.CylinderGeometry(.05, .05, 2.6, 5).rotateX(Math.PI * .48).translate(-.22, -.18, -2.4), K),
+      tint(new THREE.CylinderGeometry(.05, .05, 2.6, 5).rotateX(Math.PI * .48).translate(.22, -.18, -2.4), K)
+    ], false);
+    function wingGeo(side) {
+      var s = new THREE.Shape();
+      s.moveTo(0, 0);
+      s.quadraticCurveTo(side * 2.8, .5, side * 5.2, .25);
+      s.quadraticCurveTo(side * 4.2, -1.2, side * 2.1, -1.55);
+      s.quadraticCurveTo(side * .9, -1.2, 0, -.95);
+      s.closePath();
+      var t = new THREE.Shape();
+      t.moveTo(side * 4.6, .26);
+      t.quadraticCurveTo(side * 6.8, .1, side * 8.2, -.55);
+      t.quadraticCurveTo(side * 6.6, -1.5, side * 4.1, -1.25);
+      t.closePath();
+      return U.mergeGeometries([tint(new THREE.ShapeGeometry(s, 6).rotateX(-Math.PI / 2), W), tint(new THREE.ShapeGeometry(t, 5).rotateX(-Math.PI / 2), K)], false);
+    }
+    var wingL = wingGeo(-1), wingR = wingGeo(1);
+    var craneMat = std(0xffffff, .5, .02, { vertexColors: true, side: THREE.DoubleSide, emissive: new THREE.Color(0xfff2e0), emissiveIntensity: .16 });
+    [
+      { cx: 0, cy: 148, cz: 110, rx: 210, rz: 140, ry: 12, spd: .14, sc: 1.55 },
+      { cx: 95, cy: 168, cz: 290, rx: 260, rz: 180, ry: 14, spd: .11, sc: 1.65 },
+      { cx: -110, cy: 118, cz: 540, rx: 240, rz: 210, ry: 11, spd: .12, sc: 1.45 },
+      { cx: 120, cy: 128, cz: 620, rx: 250, rz: 200, ry: 13, spd: -.115, sc: 1.5 },
+      { cx: 0, cy: 108, cz: 760, rx: 220, rz: 185, ry: 10, spd: .135, sc: 1.35 },
+      { cx: 10, cy: 138, cz: 1110, rx: 190, rz: 145, ry: 11, spd: .14, sc: 1.45 },
+      { cx: 180, cy: 174, cz: 430, rx: 290, rz: 240, ry: 15, spd: -.10, sc: 1.6 },
+      { cx: -190, cy: 162, cz: 410, rx: 280, rz: 230, ry: 14, spd: .105, sc: 1.55 }
+    ].forEach(function (o, i) {
+      var cg = new THREE.Group(); cg.scale.setScalar(o.sc); cg.userData.noMerge = true; X.add(cg);
+      var bm = new THREE.Mesh(body, craneMat); bm.userData.noMerge = true; cg.add(bm);
+      var wL = new THREE.Group(); wL.position.set(-.35, .18, .35); cg.add(wL);
+      var wR = new THREE.Group(); wR.position.set(.35, .18, .35); cg.add(wR);
+      var ml = new THREE.Mesh(wingL, craneMat), mr = new THREE.Mesh(wingR, craneMat);
+      ml.userData.noMerge = mr.userData.noMerge = true; wL.add(ml); wR.add(mr);
+      immortalCranes.push({ group: cg, wingL: wL, wingR: wR, cx: o.cx, cy: o.cy, cz: o.cz, rx: o.rx, rz: o.rz, ry: o.ry,
+        speed: o.spd, phase: i * 1.08, flapSpd: 4.1 + (i % 4) * .38 });
+    });
+  })();
+  function craneStep() {
+    var t = gardenTime.value;
+    for (var ci = 0; ci < immortalCranes.length; ci++) {
+      var cr = immortalCranes[ci], a = t * cr.speed + cr.phase;
+      var dx = -Math.sin(a) * cr.rx + Math.cos(a * 2) * cr.rx * .24, dz = Math.cos(a) * cr.rz;
+      cr.group.position.set(cr.cx + Math.cos(a) * cr.rx + Math.sin(a * 2) * cr.rx * .12, cr.cy + Math.sin(a * 2.1 + cr.phase) * cr.ry, cr.cz + Math.sin(a) * cr.rz);
+      cr.group.rotation.set(-Math.cos(a * 2.1 + cr.phase) * .06, Math.atan2(dx, dz), Math.sin(a) * .14);
+      var glide = .5 + .5 * Math.sin(t * .38 + cr.phase * 2.3);
+      var flap = glide > .32 ? Math.sin(t * cr.flapSpd + cr.phase * 5) * .52 * (glide - .15) : .12 + Math.sin(t * 1.4 + cr.phase) * .06;
+      cr.wingL.rotation.z = flap; cr.wingR.rotation.z = -flap;
+    }
+  }
   var floatIsles = [];
   (function () {
     var isleJade = std(0xf3f6ee, .32, .05, { emissive: new THREE.Color(0xfff1dc), emissiveIntensity: .34 });
@@ -9557,6 +9924,9 @@ function initHall() {
   /* --- walking in the garden --- */
   var gardenBounds = { minX: -600, maxX: 600, minZ: hall.frontZ + 3.2, maxZ: 1290 };
   var gardenBlocks = [
+    { minX: -86, maxX: -24, minZ: 1162.5, maxZ: 1167.5 }, { minX: 24, maxX: 86, minZ: 1162.5, maxZ: 1167.5 },
+    { minX: -86, maxX: -24, minZ: 1232.5, maxZ: 1237.5 }, { minX: 24, maxX: 86, minZ: 1232.5, maxZ: 1237.5 },
+    { minX: -87, maxX: -82, minZ: 1164, maxZ: 1236 }, { minX: 82, maxX: 87, minZ: 1164, maxZ: 1236 },
     { minX: 68, maxX: 118, minZ: 143, maxZ: 209 },          /* library and hydrangeas */
     { minX: -86, maxX: -58, minZ: 196, maxZ: 232 },           /* waterfall cliff */
     { minX: -99, maxX: -13, minZ: 130.2, maxZ: 132.6 },        /* the jade balustrade, */
@@ -9587,6 +9957,7 @@ function initHall() {
   function gardenGround(x, z) {
     var r = Math.hypot(x - hill.x, z - hill.z);
     if (r < hill.r) return Math.hypot(x - hill.x, z - hill.z + 2) < 9 ? 45.2 : hillHeight(hill.z - z) + .5;
+    if (z >= 1150 && z <= 1252 && Math.abs(x) < 84) return Math.min(3.6, (z - 1150) * .26, (1252 - z) * .26);
     if (onBoardwalk(x, z) && inPond(x, z, -.1)) return onDeck(x, z) ? deck.y : 1.55;
     if (onBridge(x, z)) return 2;
     return Math.max(z < hall.frontZ + 23 ? .35 : .05, platformY(x, z));
@@ -9696,13 +10067,16 @@ function initHall() {
     X.add(tufts);
   })();
 
-  function gardenEye() { walk.pos.y += (gardenGround(walk.pos.x, walk.pos.z) + 15 - walk.pos.y) * .35; }
+  var aerialView = false;
+  function gardenEye() { if (aerialView) return; walk.pos.y += (gardenGround(walk.pos.x, walk.pos.z) + 15 - walk.pos.y) * .35; }
   var gardenBtn = document.getElementById("gardenBtn");
   var zoneFade = document.getElementById("zoneFade");
   function enterZone(next) {
     if (zone === next) return;
+    aerialView = false;
     zone = next;
     var outside = next === "outside";
+    if (outside && stops) stops.forEach(function (b) { b.setAttribute("aria-pressed", "false"); });
     exterior.visible = outside; interior.visible = true;
     camera.far = outside ? 2400 : 900; camera.updateProjectionMatrix();
     scene.fog = outside ? gardenFog : hallFog;
@@ -9721,15 +10095,16 @@ function initHall() {
     gardenBtn.setAttribute("aria-pressed", String(outside));
     gardenBtn.lastChild.textContent = outside ? "回殿" : "庭園";
     document.body.classList.toggle("garden", outside);
+    markHallNav();
     releaseHeld();
-    if (zoneFade && !reduced) {
+    if (zoneFade && !reduced && !starting) {
       zoneFade.style.transition = "none"; zoneFade.style.opacity = "1";
       requestAnimationFrame(function () { requestAnimationFrame(function () {
         zoneFade.style.transition = "opacity .7s ease"; zoneFade.style.opacity = "0";
       }); });
     }
     if (mode === "walk") { camAnim = null; applyCamera(); }
-    say(outside ? "步出殿外 · 竹林蓮池" : "進入" + hallById(currentHallId).plaque);
+    if (!starting) say(outside ? "步出殿外 · 太上仙境" : "進入" + hallById(currentHallId).plaque);
   }
   /* --- moving between the halls --- */
   var currentHallId = "jingang";
@@ -10012,14 +10387,15 @@ function initHall() {
   function setHallNav(open) { if (!hallList) return; hallList.hidden = !open; hallNavBtn.setAttribute("aria-expanded", String(open)); }
   function markHallNav() {
     var nm = document.getElementById("hallNavName");
-    if (nm) nm.textContent = hallById(currentHallId).plaque;
+    if (nm) nm.textContent = zone === "outside" ? "八堂一覽" : hallById(currentHallId).plaque;
     if (!hallList) return;
-    hallBtns.forEach(function (b) { b.setAttribute("aria-current", String(b.hallId === currentHallId)); });
+    hallBtns.forEach(function (b) { b.setAttribute("aria-current", String(zone === "inside" && b.hallId === currentHallId)); });
   }
   if (hallList && hallNavBtn) {
     SUTRA_HALLS.forEach(function (h) {
       var b = document.createElement("button"); b.type = "button"; b.hallId = h.id; hallBtns.push(b);
-      b.textContent = HALL_SHORT[h.id] || h.plaque; b.title = h.plaque + "．" + h.title;
+      var bs = document.createElement("strong"), bm = document.createElement("small");
+      bs.textContent = h.plaque; bm.textContent = h.title; b.appendChild(bs); b.appendChild(bm); b.title = h.plaque + "．" + h.title;
       b.addEventListener("click", function () { setHallNav(false); enterHall(h.id); });
       hallList.appendChild(b);
     });
@@ -10030,12 +10406,15 @@ function initHall() {
     markHallNav();
   }
   function enterHall(id) {
+    releaseHeld(); setHallNav(false); closePanel();
     var h = hallById(id);
     currentHallId = h.id;
     if (hallPick) hallPick.value = h.id;
     markHallNav();
     setPlaque(h.plaque); setSutraPage(h.opening);
     if (window.__applyHallTheme) window.__applyHallTheme(h.id);
+    document.getElementById("studyName").textContent = h.title;
+    document.getElementById("study").hidden = h.id === "jingang";
     if (window.__setHallAudio) window.__setHallAudio(h);
     if (zone === "inside") {
       if (mode === "walk") { walk.pos.set(0, 10.5, hall.frontZ - 7); walk.yaw = 0; walk.pitch = .08; camAnim = null; applyCamera(); }
@@ -10267,7 +10646,7 @@ function initHall() {
       var groups = new Map();
       root.traverse(function (o) {
         if (o === root || !o.isMesh || o.isInstancedMesh || o.isSkinnedMesh) return;
-        for (var p = o; p && p !== root; p = p.parent) { if (keep.has(p) || !p.visible) return; }
+        for (var p = o; p && p !== root; p = p.parent) { if (keep.has(p) || !p.visible || p.userData.noMerge) return; }
         var m = o.material, g = o.geometry;
         if (Array.isArray(m) || (m.transparent && m !== contact && m !== lightStrip && m !== aureole && m !== votiveMat && m !== beamMat)) return;
         if (!g.index || !g.attributes.position || !g.attributes.normal || !g.attributes.uv) return;
@@ -10306,12 +10685,48 @@ function initHall() {
   }
   try { mergeStaticMeshes(); } catch (err) { /* the unmerged hall still works */ }
 
-  applyCamera();
+  /* All views are places in one continuous, walkable heavenly palace. */
+  function returnToWalk() {
+    releaseHeld(); stopBows(); setHallNav(false); closePanel();
+    if (listening) endListening();
+    if (lookingUp) returnFromCeiling();
+    toolsNav.classList.remove("open"); moreBtn.setAttribute("aria-expanded", "false");
+    if (mode !== "walk") setMode("walk");
+    camAnim = null;
+  }
+  var stops = document.querySelectorAll("[data-stop]");
+  function waypoint(place) {
+    returnToWalk();
+    if (zone !== "outside") enterZone("outside");
+    var pt = {
+      court: [0, 300, 0, .06, "凌霄雲臺 · 金剛講堂"],
+      pond: [-70, 190, -1.28, .02, "七寶蓮池"],
+      path: [0, 660, Math.PI, .05, "七寶行樹 · 經幢大道"],
+      gate: [0, 1060, Math.PI, .17, "太上天門"],
+      aerial: [0, 930, 0, -.255, "太上仙境 · 全景", 212]
+    }[place];
+    aerialView = pt.length > 5;
+    walk.pos.set(pt[0], aerialView ? pt[5] : gardenGround(pt[0], pt[1]) + 15, pt[1]);
+    walk.yaw = pt[2]; walk.pitch = pt[3]; applyCamera();
+    stops.forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.stop === place)); });
+    if (!starting) say(pt[4]);
+  }
+  document.getElementById("mapBtn").onclick = function () { waypoint("court"); };
+  stops.forEach(function (b) { b.onclick = function () { waypoint(b.dataset.stop); }; });
+  document.getElementById("enterMain").onclick = function () { enterHall("jingang"); };
+  waypoint("court");
   renderer.shadowMap.needsUpdate = true;
   frame();
+  starting = false;
+  document.body.classList.remove("raising");
 }
 /* Let the page finish loading first, then raise the hall and the player. */
-setTimeout(initHall, 30);
+function loadWorld() {
+  try { initHall(); }
+  catch (e) { console.error(e); var er = document.getElementById("err"); er.style.display = "block"; er.textContent = e.message; }
+  finally { document.body.classList.remove("raising"); }
+}
+setTimeout(loadWorld, 30);
 /* Clock-synced continuous playback: the playlist is treated as looping
    forever from a fixed anchor (2026-01-01 00:00 Taipei time). Wherever and
    whenever the hall is opened, playback joins at the episode and second
