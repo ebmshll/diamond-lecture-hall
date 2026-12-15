@@ -10552,9 +10552,45 @@ function initHall() {
     dizang:      { lacq: 0x2a1a14, valance: 0xa83020, band: 0xd8c8e0, carving: 0xb8a8c8, screen: 0xb0a0c0, floor: 0xb4acb8, ceiling: 0x9c90b0, carpet: 0x903040, light: 0xffd8c8, silk: 0xd8d0ec, fog: 0x140c18 },
     bazheng:     { lacq: 0x2e5a36, valance: 0x78c088, band: 0xe0ffd8, carving: 0xe0f4d0, screen: 0xd8f0c8, floor: 0xdcead0, ceiling: 0xd8ecd0, carpet: 0x6ab878, light: 0xf2fff0, silk: 0xf0ffe8, fog: 0x16261a }
   };
+/* Paired hanging silks, read from right to left. */
+var silks = {
+  jingang:["應無所住","而生其心","#632010"],
+  amituo:["一心念佛","願生淨土","#883a46"],
+  wuliangshou:["無量光明","無量壽命","#13524c"],
+  linzhong:["慈心陪伴","安住正念","#734622"],
+  shishan:["諸惡莫作","眾善奉行","#195239"],
+  liuhe:["身和同住","口和無諍","#1d3b70"],
+  dizang:["地藏本願","慈悲濟世","#4c1837"],
+  bazheng:["正見正思","正念正定","#305121"]
+};
+var silkPairs = {};
+function changeSilks(id){
+  Object.keys(silkPairs).forEach(function(key){silkPairs[key].visible=false;});
+  if(silkPairs[id]) {silkPairs[id].visible=true;return;}
+  var pair=new THREE.Group(), data=silks[id];
+  silkPairs[id]=pair; interior.add(pair);
+  [1,-1].forEach(function(side,k){
+    var tex=canvasTex(256,1248,function(c,w,h){
+      c.fillStyle=gradient(c,0,0,w,0,["#23120d",data[2],data[2],data[2],"#25120d"]);c.fillRect(0,0,w,h);
+      c.strokeStyle="#f6cb7d";c.lineWidth=5;c.strokeRect(8,8,w-16,h-16);c.lineWidth=2;c.strokeRect(17,17,w-34,h-34);
+      c.fillStyle="#ffe9a6";c.textAlign="center";c.textBaseline="middle";c.font="bold 162px "+calligraphy;
+      Array.from(data[k]).forEach(function(ch,i){c.fillText(ch,128,302+218*i);});
+      [114,h-114].forEach(function(y){rosette(c,128,y,49,8);});
+    });
+    var x=18.1*side;
+    panel(5.4,26.3,painted(tex),x,35.05,-56.97,pair);
+    [21.9,48.2].forEach(function(y){
+      const rod=cyl(.19,.19,6.1,brass,x,y,-56.86,pair,10);rod.rotation.z=Math.PI/2;
+      [-1,1].forEach(function(s){ball(.32,brass,x+s*3.13,y,-56.86,pair);});
+    });
+    cord(x,48.2,-56.96,pair);
+  });
+}
+
   var themeNow = "jingang";
   function applyHallTheme(id) {
     var t = THEMES[id] || THEMES.jingang;
+    changeSilks(id);
     themeNow = id;
     LACQ.color.setHex(t.lacq);
     for (var k in themeMats) if (themeMats[k] && themeMats[k].color) themeMats[k].color.setHex(t[k]);
@@ -10878,6 +10914,130 @@ function initHall() {
     lanterns.forEach(mergeUnder);
     mergeUnder(shafts);
   }
+
+  /* ---------- 殿內陳設 (merged from the cloud copy, 12-15) ---------- */
+function regalia(root){
+  // Batch the brass studs, coffer blocks and railings by material and shape.
+  var shapes={b:new THREE.BoxGeometry(1,1,1),c:new THREE.CylinderGeometry(1,1,1,14),s:new THREE.SphereGeometry(1,12,8)};
+  var batches=new Map(), transform=new THREE.Object3D();
+  function add(shape,mat,x,y,z,a,b,c,rx,ry,rz){
+    var key=shape+mat.uuid;
+    if(!batches.has(key))batches.set(key,{geo:shapes[shape],mat:mat,instances:[]});
+    transform.position.set(x,y,z); transform.scale.set(a,b,c);
+    transform.rotation.set(rx||0,ry||0,rz||0);
+    transform.updateMatrix();batches.get(key).instances.push(transform.matrix.clone());
+  }
+  function finish(){
+    batches.forEach(function(batch){
+      var o=new THREE.InstancedMesh(batch.geo,batch.mat,batch.instances.length);
+      batch.instances.forEach(function(mat,i){o.setMatrixAt(i,mat)}); o.computeBoundingSphere();root.add(o);
+    });
+    batches.clear();
+  }
+  return {add:add,finish:finish};
+}
+var cGold=std(0xf2b940,.34,.47,{emissive:0xb66c13,emissiveIntensity:.23});
+var cBronze=std(0x855023,.4,.45), oxblood=std(0x461610,.66,.08);
+var cFire=std(0xffcc79,.28,.1,{emissive:0xff912b,emissiveIntensity:2.3});
+var cLotusPetal = std(0xfff1e2, .32, .05, { emissive: 0xffd5a6, emissiveIntensity: .38 });
+var cLotusInner = std(0xffdfd2, .28, .08, { emissive: 0xffb878, emissiveIntensity: .52 });
+function lotusCup(draw,x,y,z,s){
+  draw("c",cBronze,x,y+.12*s,z,1.35*s,.38*s,1.35*s);
+  draw("c",cGold,x,y+.36*s,z,1.15*s,.18*s,1.15*s);
+  /* outer ring of 8 gracefully flared translucent ivory-gold lotus petals */
+  for(var j=0;j<8;j++){
+    var t=j*Math.PI/4;
+    draw("s",cLotusPetal,x+Math.sin(t)*1.28*s,y+.88*s,z+Math.cos(t)*1.28*s,.52*s,1.02*s,.22*s,.64,t,0);
+  }
+  /* inner ring of 6 cupped golden-blush petals */
+  for(var k=0;k<6;k++){
+    var t2=k*Math.PI/3+.26;
+    draw("s",cLotusInner,x+Math.sin(t2)*.82*s,y+1.14*s,z+Math.cos(t2)*.82*s,.44*s,.94*s,.2*s,.34,t2,0);
+  }
+  draw("s",cFire,x,y+1.45*s,z,.76*s,1.02*s,.76*s);
+  draw("s",cFire,x,y+2.28*s,z,.24*s,.58*s,.24*s);
+}
+/* 鎏金柱箍、瓔珞與寶蓮燈。Small fittings share one batch per material. */
+(function adornHall(){
+  var ornament=regalia(interior),draw=ornament.add;
+  var gold=std(0xf6c567,.31,.56,{emissive:0xd1872c,emissiveIntensity:.26}),
+      bead=std(0xffffdf,.28,.25,{emissive:0xffcc70,emissiveIntensity:.52}),
+      stone=std(0x155955,.26,.21,{emissive:0x0a3a36,emissiveIntensity:.28}),
+      silkRed=std(0xc43b1b,.76,.1);
+  function pendant(x,y,z,s){
+    draw("s",gold,x,y,z,.36*s,.45*s,.36*s);
+    draw("c",gold,x,y-1*s,z,.042*s,1.4*s,.042*s);
+    draw("s",stone,x,y-1.6*s,z,.41*s,.58*s,.41*s);
+    draw("s",bead,x,y-2.28*s,z,.16*s,.22*s,.16*s);
+    for(var j=-2;j<=2;j++)draw("c",silkRed,x+j*.082*s,y-3.69*s,z,.058*s,2.42*s,.058*s,0,0,j*.024);
+    draw("c",gold,x,y-2.63*s,z,.22*s,.29*s,.22*s);
+  }
+  function strand(x1,x2,y,z,drop,n){
+    for(var j=0;j<=n;j++){
+      var u=j/n,r=(j%5===0)?.25:.16;
+      draw("s",j%5===0?gold:bead,x1+(x2-x1)*u,y-4*u*(1-u)*drop,z,r,r,r);
+    }
+    pendant((x1+x2)/2,y-drop,z,1.04);
+  }
+  /* raised lotus tracery between the collars, one pattern for all pillars */
+    var band=canvasTex(256,1024,function(g,w,h){
+      g.strokeStyle="#cb8a43";g.lineWidth=3;
+      for(var i=0;i<5;i++){
+        var y=120+196*i;
+        g.beginPath();g.moveTo(128,y-119);g.bezierCurveTo(21,y-26,21,y+26,128,y+119);g.bezierCurveTo(235,y+26,235,y-26,128,y-119);g.stroke();
+        rosette(g,128,y,43,8);
+      }
+    });
+    var lace=new THREE.MeshBasicMaterial({map:texRepeat(band,3,2),alphaTest:.32,side:THREE.DoubleSide,toneMapped:false});
+  hall.pillars.forEach(function(p){
+    var x=p[0],z=p[1];
+    for(var end of [1,-1]){
+      var y=end===1?6.72:55.5;
+      draw("c",stone,x,y,z,2.67,2.26,2.67);
+      for(var dy of [-1.15,1.15])draw("c",gold,x,y+dy,z,2.78,.16,2.78);
+      for(var i=0;i<18;i++){
+        var a=i*Math.PI/9,dx=Math.sin(a),dz=Math.cos(a);
+        draw("s",gold,x+2.66*dx,y,z+2.66*dz,.33,.82,.11,0,a,0);
+        draw("s",gold,x+2.55*dx,y+end*1.9,z+2.55*dz,.26,1.17,.094,0,a,0);
+        if(!(i%3))draw("s",bead,x+2.55*dx,y+3.17*end,z+2.55*dz,.17,.21,.17);
+      }
+    }
+    mesh(new THREE.CylinderGeometry(2.431,2.55,40.4,36,1,true),lace,x,31.1,z,interior);
+  });
+  for(var side of [-1,1]){
+    // Twin ceremonial lamps on bronze and cloisonné bases.
+    for(var x of [16.4,51]){
+      var sx=x*side,z=x===51?-38.5:-23.7;
+      var stand=lathe([[0,0],[2.7,0],[2.7,.64],[2.3,.85],[2.3,1.1],[1.32,1.7],[.86,2.35],[.57,6],[1.4,6.7],[1.97,7],[2.16,7.7],[0,7.7]],stone,interior,20);
+      stand.position.set(sx,0,z);
+      for(var level of [[.9,2.49],[1.4,2.1],[2.35,1],[5.94,.94],[6.45,1.41],[7.36,2.21]])
+        draw("c",gold,sx,level[0],z,level[1],.18,level[1]);
+      for(var j=0;j<8;j++){
+        var t=j*Math.PI/4;
+        draw("c",gold,sx+Math.cos(t)*.73,4.1,z+Math.sin(t)*.73,.071,3.66,.071);
+      }
+      lotusCup(draw,sx,7.68,z,1.47);
+    }
+    // Tassels frame the paintings, leaving the saints' faces unobstructed.
+    strand(side*24,side*46,52.6,-52.25,2.6,40);
+    strand(side*24,side*46,54.1,-52.25,1.55,40);
+    strand(side*46,side*60,52.6,-52.25,5.3,32);
+    for(var x of [24,46]){
+      draw("c",gold,side*x,58.5,-52.25,.06,14,.06);
+      pendant(side*x,52.3,-52.25,1.37);
+    }
+    // Low gilded balustrades to either side of the speaking platform.
+    var z=-13.15;
+    for(var x of [6.4,9.5,12.6]){
+      draw("b",oxblood,x*side,3.51,z,.45,2.4,.48);
+      draw("b",gold,x*side,4.68,z,.67,.15,.67);
+      draw("s",gold,x*side,5,z,.32,.36,.32);
+    }
+    for(var y of [2.9,4.17])draw("b",gold,side*9.5,y,z,6.4,.14,.25);
+    for(var j=0;j<8;j++)draw("b",gold,side*(6.8+.78*j),3.5,z,.37,.37,.19,0,0,Math.PI/4);
+  }
+  ornament.finish();
+})();
   try { mergeStaticMeshes(); } catch (err) { /* the unmerged hall still works */ }
 
   /* All views are places in one continuous, walkable heavenly palace. */
