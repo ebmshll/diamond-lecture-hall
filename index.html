@@ -8695,12 +8695,24 @@ function initHall() {
     h.foot = foot;
     h.plat = hy > 0 ? spec.clear * S * .9 + 8 : 0;
     h.clear = Math.max(spec.clear * S, h.plat + 36);
-    var c0 = X.children.length, g0 = glowSpots.length;
+    var c0 = X.children.length, g0 = glowSpots.length, e0 = extraPosts.length;
     spec.build(h);
     for (var ci = c0; ci < X.children.length; ci++) {
       var ch = X.children[ci];
-      if (Math.hypot(ch.position.x - h.x, ch.position.z - h.z) > 1) continue; /* the lake and its bridge stay as drawn */
+      var cd = Math.hypot(ch.position.x - h.x, ch.position.z - h.z);
+      if (cd > 1) {
+        /* the lanterns by the door move out with the doubled front, up onto the platform */
+        if (ch.type === "Group" && cd < 70) {
+          ch.position.set(h.x + (ch.position.x - h.x) * S, ch.position.y + hy, h.z + (ch.position.z - h.z) * S);
+          ch.scale.multiplyScalar(1.6);
+        }
+        continue; /* the lake and its bridge stay as drawn */
+      }
       ch.scale.multiplyScalar(S); ch.position.y = ch.position.y * S + hy;
+    }
+    for (var ei = e0; ei < extraPosts.length; ei++) {
+      var ep = extraPosts[ei], ed = Math.hypot(ep[0] - h.x, ep[1] - h.z);
+      if (ed > 1 && ed < 70) { ep[0] = h.x + (ep[0] - h.x) * S; ep[1] = h.z + (ep[1] - h.z) * S; ep[2] *= 1.6; }
     }
     for (var gi = g0; gi < glowSpots.length; gi += 3) {
       glowSpots[gi] = h.x + (glowSpots[gi] - h.x) * S; glowSpots[gi + 1] = glowSpots[gi + 1] * S + hy; glowSpots[gi + 2] = h.z + (glowSpots[gi + 2] - h.z) * S;
@@ -8710,6 +8722,22 @@ function initHall() {
       var R = h.plat, slope = 36;
       var pm = lathe([[R + slope, -.2], [R + slope * .6, hy * .35], [R + slope * .25, hy * .82], [R, hy], [R * .5, hy + .15], [0, hy + .15]], std(0xffffff, 1, 0), X, 48);
       pm.position.set(h.x, 0, h.z); pm.userData.cloudPlatform = true;
+      /* a flight of jade steps up the slope in front of the door, a hand's
+         breadth (15 cm) to each riser, with gold-capped newel posts */
+      var ox = Math.sin(h.rot), oz = Math.cos(h.rot), sx = Math.cos(h.rot), sz = -Math.sin(h.rot);
+      var nStep = Math.max(6, Math.round(hy / 1.5)), run = (slope + 4) / nStep, stW = 24;
+      var st = new THREE.Group(); st.position.set(h.x, 0, h.z); st.rotation.y = h.rot; X.add(st);
+      for (var si = 0; si < nStep; si++) {
+        var dIn = R - 2 + si * run, top = hy * THREE.MathUtils.smoothstep(R + slope - dIn, 0, slope) + .25;
+        box(stW, top, run + .25, STONE, 0, top / 2, dIn + run / 2, st);
+        box(stW + .2, .22, .5, GOLD, 0, top - .05, dIn + run, st);
+      }
+      [[R - 2, hy + .25], [R + slope + 2, .25]].forEach(function (np) {
+        [-1, 1].forEach(function (sd) {
+          cyl(1.1, 1.2, 7, STONE, sd * (stW / 2 + 1.2), np[1] + 3.5, np[0], st, 8);
+          ball(1.05, GOLD_L, sd * (stW / 2 + 1.2), np[1] + 7.6, np[0], st);
+        });
+      });
     }
     /* the door point, a few steps in front of the doors, and the way out */
     h.out = { x: Math.sin(h.rot), z: Math.cos(h.rot) };
@@ -8782,6 +8810,8 @@ function initHall() {
   SUTRA_HALLS.forEach(function (sh) {
     if (sh.id === "jingang" || sh.id === "amituo") return;
     var d = [sh.door.x, sh.door.z];
+    /* on a cloud platform the way of light stops at the foot of its jade stair */
+    if (sh.plat) d = [sh.x + sh.out.x * (sh.plat + 38), sh.z + sh.out.z * (sh.plat + 38)];
     stonePath([[0, d[1]], [d[0] * .5, d[1]], d], 9);
   });
   stonePath([[0, lake.z], [(bridge.x1 + 1) * .5, lake.z], [bridge.x1 + 1, bridge.z]], 9);
