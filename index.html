@@ -8936,8 +8936,26 @@ function initHall() {
   var jewelMats = [0xffd36a, 0x5d8ce8, 0xf2f6ff, 0xe66a5a, 0x7fd6b4, 0xc79af0, 0xffb07a].map(function (c) {
     return std(c, .18, .55, { emissive: new THREE.Color(c), emissiveIntensity: .55 });
   });
+  /* the crowns are no longer smooth balls: each is a dense core with a
+     shell of separate jade leaves, every one at its own angle, so light
+     breaks up across the crown and the outline is ragged like a real tree */
+  var leafTex = canvasTex(128, 192, function (g, w, h) {
+    g.clearRect(0, 0, w, h);
+    var gr = g.createLinearGradient(0, h, 0, 0);
+    gr.addColorStop(0, "#5fae92"); gr.addColorStop(.55, "#9fe0c6"); gr.addColorStop(1, "#d9f6e6");
+    g.fillStyle = gr; g.beginPath(); g.moveTo(w / 2, h * .98);
+    g.bezierCurveTo(w * .02, h * .7, w * .08, h * .22, w / 2, h * .02);
+    g.bezierCurveTo(w * .92, h * .22, w * .98, h * .7, w / 2, h * .98); g.fill();
+    g.strokeStyle = "rgba(255,236,170,.85)"; g.lineWidth = 3; g.beginPath(); g.moveTo(w / 2, h * .95); g.lineTo(w / 2, h * .08); g.stroke();
+    g.lineWidth = 1.5;
+    for (var v = 0; v < 5; v++) { var vy = h * (.78 - v * .14); g.beginPath(); g.moveTo(w / 2, vy); g.lineTo(w * .2, vy - h * .1); g.moveTo(w / 2, vy); g.lineTo(w * .8, vy - h * .1); g.stroke(); }
+  });
+  var leafCardMat = std(0xffffff, .42, .1, { map: leafTex, alphaTest: .45, side: THREE.DoubleSide,
+    emissive: new THREE.Color(0x3c8a70), emissiveMap: leafTex, emissiveIntensity: .42 });
+  var leafCards = [], leafQ = new THREE.Quaternion(), leafZ = new THREE.Vector3(0, 0, 1);
   function jewelTree(x, z, sc) {
     var g = new THREE.Group(); g.position.set(x, platformY(x, z), z); g.rotation.y = rnd(0, 6.3); X.add(g);
+    g.updateMatrixWorld(true);
     cyl(.55 * sc, 1.25 * sc, 16 * sc, GOLD_L, 0, 8 * sc, 0, g, 10);
     for (var b = 0; b < 3; b++) {
       var a = b * 2.1 + rnd(-.3, .3);
@@ -8945,7 +8963,17 @@ function initHall() {
       br.rotation.set(Math.cos(a) * .6, 0, -Math.sin(a) * .6);
     }
     [[0, 22, 0, 8.5], [-4, 19, 2, 6.2], [4.2, 19.5, -1.5, 6], [1, 26, -1, 5.4]].forEach(function (c) {
-      ball(c[3] * sc, jadeLeaf, c[0] * sc, c[1] * sc, c[2] * sc, g, 1.1, .72, 1.1);
+      ball(c[3] * sc * .8, jadeLeaf, c[0] * sc, c[1] * sc, c[2] * sc, g, 1.1, .72, 1.1);
+      var nLeaf = Math.round(4.5 * c[3] * c[3]);
+      for (var l = 0; l < nLeaf; l++) {
+        var d = new THREE.Vector3(rnd(-1, 1), rnd(-.6, 1), rnd(-1, 1)).normalize(), k = rnd(.8, 1.06);
+        var lp = new THREE.Vector3((c[0] + d.x * c[3] * 1.1 * k) * sc, (c[1] + d.y * c[3] * .72 * k) * sc, (c[2] + d.z * c[3] * 1.1 * k) * sc);
+        g.localToWorld(lp);
+        var tilt = d.clone().add(new THREE.Vector3(rnd(-.6, .6), rnd(-.2, .7), rnd(-.6, .6))).normalize();
+        var q = new THREE.Quaternion().setFromUnitVectors(leafZ, tilt);
+        q.multiply(leafQ.setFromAxisAngle(leafZ, rnd(0, 6.28)));
+        leafCards.push(lp, q, sc * rnd(.85, 1.15));
+      }
     });
     for (var j = 0; j < 22; j++) {
       var ja = Math.random() * 6.283, jr = rnd(4, 9) * sc, jy = rnd(15, 25) * sc;
@@ -8974,6 +9002,14 @@ function initHall() {
       if (placed.some(function (q) { return Math.hypot(q[0] - x, q[1] - z) < 62; })) continue;
       /* full-grown trees, seven to eight metres tall */
       placed.push([x, z]); jewelTree(x, z, rnd(2.3, 2.9)); aoSpots.push([x, z, 34, 34, 0, platformY(x, z) + .3]);
+    }
+    if (leafCards.length) {
+      var lg = new THREE.PlaneGeometry(1.3, 2.0); lg.translate(0, .8, 0);
+      var leaves3 = new THREE.InstancedMesh(lg, leafCardMat, leafCards.length / 3), lm = new THREE.Matrix4(), ls = new THREE.Vector3();
+      for (var li = 0; li < leafCards.length; li += 3) {
+        var lsc = leafCards[li + 2]; lm.compose(leafCards[li], leafCards[li + 1], ls.set(lsc, lsc, lsc)); leaves3.setMatrixAt(li / 3, lm);
+      }
+      leaves3.instanceMatrix.needsUpdate = true; leaves3.computeBoundingSphere(); X.add(leaves3);
     }
   })();
 
