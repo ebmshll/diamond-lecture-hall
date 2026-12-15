@@ -7998,6 +7998,7 @@ function initHall() {
     });
     /* columns at every bay along the front and the corners */
     var bays = Math.max(2, Math.round(o.w / 14));
+    if (o.plaque && bays % 2 === 0) bays = bays > 2 ? bays - 1 : 1; /* a clear middle bay for the doors */
     for (var b = 0; b <= bays; b++) {
       var px = -hw + o.w * b / bays;
       cyl(.95, 1.05, H, postM, px, H / 2 + .7, hd + 1.2, g, 14);
@@ -8467,16 +8468,17 @@ function initHall() {
   var greenRoof = glazed(0x4f8d5a, .4, .14, lathTile);
   var blueRoof = glazed(0x3a6cb0, .3, .2, lathTile);
   var goldRoof = glazed(0xd6a23c, .36, .55, lightTileTex);
-  var slateRoof = glazed(0x6c7279, .84, .04, lightTileTex);
+  var slateRoof = glazed(0x8ab4ae, .38, .12, lightTileTex); /* 青瓷琉璃: celadon glaze in place of slate */
   var thatchTex = canvasTex(256, 256, function (g, w, h) {
-    g.fillStyle = "#86704a"; g.fillRect(0, 0, w, h);
+    /* 金草: straw of pale gold, as if spun from light */
+    g.fillStyle = "#d9c08c"; g.fillRect(0, 0, w, h);
     for (var i = 0; i < 1500; i++) {
-      g.strokeStyle = ["#a88d58", "#6e5a36", "#c2a76c", "#7d6740", "#5a4a2c"][i % 5]; g.lineWidth = 1 + Math.random() * 1.5;
+      g.strokeStyle = ["#f0ddb0", "#bfa066", "#f8ecca", "#cdb078", "#a98c55"][i % 5]; g.lineWidth = 1 + Math.random() * 1.5;
       var x = Math.random() * w, y = Math.random() * h;
       g.beginPath(); g.moveTo(x, y); g.lineTo(x + (Math.random() - .5) * 4, y + 14 + Math.random() * 22); g.stroke();
     }
-    for (var j = 0; j < 6; j++) { g.fillStyle = "rgba(40,30,15,.32)"; g.fillRect(0, j * 44 + 30, w, 4); }
-    grain(g, w, h, 16);
+    for (var j = 0; j < 6; j++) { g.fillStyle = "rgba(120,90,40,.26)"; g.fillRect(0, j * 44 + 30, w, 4); }
+    grain(g, w, h, 12);
   });
   thatchTex.wrapS = thatchTex.wrapT = THREE.RepeatWrapping;
   var thatchMat = std(0xffffff, .98, 0, { map: thatchTex, side: THREE.DoubleSide });
@@ -8739,6 +8741,198 @@ function initHall() {
     }
     pads2.count = pn; fl2.count = fn; X.add(pads2); X.add(fl2);
   }
+
+  /* ---------- 門面: each hall's own entrance ----------
+     A pair of couplets (楹聯) beside every door with words from its own
+     sutra, and one thing in front that belongs to that sutra alone:
+     dharma wheels for the Eightfold Path, banners for 地藏, six lamps for
+     the six harmonies, ten for the ten good deeds, a moon gate for the
+     hermitage, jewelled pillars for 無量壽, and lotus of four colours, each
+     shining its own colour, in front of the 阿彌陀經 pavilion. All in hall
+     units before the hall is doubled. */
+  var COUPLETS = {
+    amituo: ["七寶池中八功德水", "黃金為地四色蓮華"],
+    wuliangshou: ["四十八願度眾生", "無量光壽照十方"],
+    linzhong: ["一句彌陀登彼岸", "十念往生出輪迴"],
+    shishan: ["晝夜常念思惟善法", "不容毫分不善間雜"],
+    liuhe: ["身口意和同修同住", "戒見利和同解同均"],
+    dizang: ["地獄未空誓不成佛", "眾生度盡方證菩提"],
+    bazheng: ["正見正思正語正業", "正命精進正念正定"]
+  };
+  var coupletIds = Object.keys(COUPLETS), coupletCols = coupletIds.length * 2;
+  var coupletTex = canvasTex(2048, 1024, function (c, w, h) {
+    var cw = w / coupletCols;
+    coupletIds.forEach(function (id, k) {
+      /* right-hand line (上聯) first, as couplets are read */
+      [COUPLETS[id][1], COUPLETS[id][0]].forEach(function (text, side) {
+        var x0 = (k * 2 + side) * cw;
+        c.fillStyle = gradient(c, x0, 0, x0 + cw, 0, ["#4a120c", "#7c2214", "#5a170e"]); c.fillRect(x0, 0, cw, h);
+        c.strokeStyle = "#d9a458"; c.lineWidth = 5; c.strokeRect(x0 + 7, 7, cw - 14, h - 14);
+        c.textAlign = "center"; c.textBaseline = "middle";
+        c.shadowColor = "#1a0402"; c.shadowBlur = 8; c.shadowOffsetY = 3;
+        c.fillStyle = gradient(c, 0, 0, 0, h, ["#ffe6a8", "#e8b462", "#ffe2a0"]);
+        var chars = Array.from(text), step = (h - 70) / chars.length;
+        c.font = "bold " + Math.round(Math.min(cw * .78, step * .86)) + "px " + calligraphy;
+        chars.forEach(function (ch, i) { c.fillText(ch, x0 + cw / 2, 40 + step * (i + .5)); });
+        c.shadowColor = "transparent";
+      });
+    });
+  });
+  var coupletMat = painted(coupletTex);
+  function hallCouplet(id, side, wdt, hgt, x, y, z, ry, parent) {
+    var col = coupletIds.indexOf(id) * 2 + (side > 0 ? 0 : 1);
+    var geo = new THREE.PlaneGeometry(wdt, hgt), uv = geo.attributes.uv;
+    for (var i = 0; i < uv.count; i++) uv.setX(i, (col + uv.getX(i)) / coupletCols);
+    var m = mesh(geo, coupletMat, x, y, z, parent); m.rotation.y = ry || 0; m.castShadow = m.receiveShadow = false;
+    /* a thin lacquered board behind the paper */
+    var b = box(wdt + .3, hgt + .3, .18, ebony, 0, 0, -.12, m); b.castShadow = false;
+    return m;
+  }
+  var facadeJade = std(0xf2f5ec, .28, .05, { emissive: new THREE.Color(0xfff1dc), emissiveIntensity: .36 });
+  var facadeGold = std(0xf3cf7a, .28, .62, { emissive: new THREE.Color(0xffc860), emissiveIntensity: .5 });
+  var lampGlow = std(0xfff4d6, .3, 0, { emissive: new THREE.Color(0xffd890), emissiveIntensity: 1.6 });
+  function facadeGlow(h, lx, ly, lz) { var w = toWorld(h, lx, lz); glowSpots.push(w.x, ly, w.z); }
+  /* a small lamp of jade with a lotus cup and a pearl of light */
+  function facadeLamp(h, lx, y0, lz, ht, g) {
+    cyl(.32, .42, ht, facadeJade, lx, y0 + ht / 2, lz, g, 10);
+    lathe([[0, 0], [.55, .05], [.95, .45], [1.15, .95], [.6, .7], [0, .7]], facadeGold, g, 16).position.set(lx, y0 + ht, lz);
+    ball(.62, lampGlow, lx, y0 + ht + 1.05, lz, g);
+    facadeGlow(h, lx, y0 + ht + 1.05, lz);
+  }
+  /* 法輪: an eight-spoked wheel of gold, upright, facing the way in */
+  function dharmaWheel(r, x, y, z, g) {
+    var w = new THREE.Group(); w.position.set(x, y, z); g.add(w);
+    mesh(new THREE.TorusGeometry(r, r * .1, 10, 48), facadeGold, 0, 0, 0, w);
+    mesh(new THREE.TorusGeometry(r * .36, r * .07, 8, 28), facadeGold, 0, 0, 0, w);
+    ball(r * .22, lampGlow, 0, 0, 0, w);
+    for (var i = 0; i < 8; i++) {
+      var a = i * Math.PI / 4;
+      var sp = box(r * .07, r * .66, r * .07, facadeGold, Math.sin(a) * r * .68, Math.cos(a) * r * .68, 0, w); sp.rotation.z = -a;
+      ball(r * .12, facadeGold, Math.sin(a + Math.PI / 8) * r * 1.13, Math.cos(a + Math.PI / 8) * r * 1.13, 0, w);
+    }
+    return w;
+  }
+  /* a lotus pedestal: a widening cup of petals on a short drum */
+  function lotusSeat(r, x, y, z, g) {
+    cyl(r * .7, r * .8, r * .5, facadeJade, x, y + r * .25, z, g, 20);
+    lathe([[0, 0], [r * .8, 0], [r * 1.1, r * .35], [r * 1.2, r * .6], [r * .9, r * .55], [0, r * .55]], facadeGold, g, 24).position.set(x, y + r * .5, z);
+  }
+  var bannerTex = canvasTex(64, 512, function (c, w, h) {
+    c.fillStyle = gradient(c, 0, 0, 0, h, ["#f6d27a", "#f1a94a", "#e8823a", "#f4c56a"]); c.fillRect(0, 0, w, h);
+    for (var i = 0; i < 5; i++) { c.fillStyle = "rgba(255,246,214,.75)"; c.fillRect(0, 60 + i * 96, w, 5); }
+    c.fillStyle = "rgba(255,255,255,.18)"; for (var k = 0; k < 40; k++) c.fillRect(Math.random() * w, Math.random() * h, 1, 20 + Math.random() * 40);
+    /* swallowtail hem */
+    c.globalCompositeOperation = "destination-out";
+    c.beginPath(); c.moveTo(w * .5, h - 46); c.lineTo(w * .22, h); c.lineTo(w * .78, h); c.closePath(); c.fill();
+  });
+  var bannerMat = std(0xffffff, .7, 0, { map: bannerTex, emissive: new THREE.Color(0xffe0b0), emissiveMap: bannerTex, emissiveIntensity: .45, side: THREE.DoubleSide, transparent: true, alphaTest: .5 });
+  var steleTex = canvasTex(128, 640, function (c, w, h) {
+    c.fillStyle = "#eef1e8"; c.fillRect(0, 0, w, h);
+    c.strokeStyle = "#c9a45a"; c.lineWidth = 4; c.strokeRect(10, 10, w - 20, h - 20);
+    c.textAlign = "center"; c.textBaseline = "middle"; c.fillStyle = "#b07d2c";
+    c.font = "bold 92px " + calligraphy;
+    Array.from("十善業道").forEach(function (ch, i) { c.fillText(ch, w / 2, 90 + i * 150); });
+  });
+  var steleTex2 = canvasTex(128, 640, function (c, w, h) {
+    c.fillStyle = "#eef1e8"; c.fillRect(0, 0, w, h);
+    c.strokeStyle = "#c9a45a"; c.lineWidth = 4; c.strokeRect(10, 10, w - 20, h - 20);
+    c.textAlign = "center"; c.textBaseline = "middle"; c.fillStyle = "#b07d2c";
+    c.font = "bold 92px " + calligraphy;
+    Array.from("人天之本").forEach(function (ch, i) { c.fillText(ch, w / 2, 90 + i * 150); });
+  });
+  function hallFacade(h) {
+    var g = hallGroup(h), id = h.id;
+    if (id === "bazheng") {
+      hallCouplet(id, 1, 1.4, 11, 6.2, 10.6, 18.7, 0, g); hallCouplet(id, -1, 1.4, 11, -6.2, 10.6, 18.7, 0, g);
+      /* two wheels of the Dharma on lotus pillars flanking the way in */
+      [-1, 1].forEach(function (s) {
+        var by = 1.8; /* the lower step of the octagonal base */
+        lotusSeat(2.2, s * 12, by, 24, g);
+        cyl(.7, .9, 6.5, facadeJade, s * 12, by + 1.2 + 3.25, 24, g, 12);
+        lotusSeat(1.6, s * 12, by + 7.7, 24, g);
+        dharmaWheel(3.1, s * 12, by + 7.7 + .9 + 3.3, 24, g);
+        facadeGlow(h, s * 12, by + 12.5, 24);
+      });
+    } else if (id === "dizang") {
+      hallCouplet(id, 1, 1.5, 13.5, 7.67, 9.7, 17.3, 0, g); hallCouplet(id, -1, 1.5, 13.5, -7.67, 9.7, 17.3, 0, g);
+      /* 幢幡: two tall banner poles of gold, each topped with a shining pearl (明珠) */
+      [-1, 1].forEach(function (s) {
+        var bx = s * 12, bz = 20.5;
+        lotusSeat(1.3, bx, 0, bz, g);
+        cyl(.28, .34, 25, facadeGold, bx, 12.5 + .6, bz, g, 10);
+        box(5.6, .35, .35, facadeGold, bx, 23.2, bz, g);
+        var bn = panel(4.4, 17, bannerMat, bx, 14.4, bz + .5, g); bn.castShadow = false;
+        lotusSeat(.7, bx, 25.4, bz, g);
+        ball(.9, lampGlow, bx, 27.2, bz, g); facadeGlow(h, bx, 27.2, bz);
+        var w = toWorld(h, bx, bz); extraPosts.push([w.x, w.z, 1.2]);
+      });
+    } else if (id === "liuhe") {
+      /* couplets hung on the two columns either side of the door */
+      [-1, 1].forEach(function (s) {
+        var a = s * Math.PI / 12, rr = 19.2 + 1.02;
+        hallCouplet(id, s, 1.3, 11, Math.sin(a) * rr, 13, Math.cos(a) * rr, a, g);
+      });
+      /* 六和: six lamps up the marble stair, three on each side */
+      [1, 5, 9].forEach(function (st) {
+        var z = 44.3 - st * 1.45, top = (st + 1) * .5;
+        [-1, 1].forEach(function (s) { facadeLamp(h, s * 6.3, top, z, 3.2, g); });
+      });
+    } else if (id === "shishan") {
+      hallCouplet(id, 1, 1.6, 15, 8.67, 10.2, 19.3, 0, g); hallCouplet(id, -1, 1.6, 15, -8.67, 10.2, 19.3, 0, g);
+      /* the two stelae read 十善業道 · 人天之本 */
+      [[-1, steleTex], [1, steleTex2]].forEach(function (st) {
+        var sm = std(0xffffff, .4, .04, { map: st[1], emissive: new THREE.Color(0xfff1dc), emissiveMap: st[1], emissiveIntensity: .3 });
+        panel(2.7, 13.4, sm, st[0] * 34, 11.5, 24.68, g);
+      });
+      /* 十善: ten small lamps along the front of the base */
+      [8, 12, 16, 20, 24].forEach(function (x) {
+        [-1, 1].forEach(function (s) { facadeLamp(h, s * x, x < 12.5 ? .7 : 0, 21.6, 2.2, g); });
+      });
+    } else if (id === "linzhong") {
+      hallCouplet(id, 1, 1.3, 9, 5.7, 6.2, 11.25, 0, g); hallCouplet(id, -1, 1.3, 9, -5.7, 6.2, 11.25, 0, g);
+      /* 月洞門: a round moon gate of white jade in the gap of the bamboo fence */
+      var gs = new THREE.Shape();
+      gs.moveTo(-9.6, 0); gs.lineTo(9.6, 0); gs.lineTo(9.6, 11); gs.lineTo(-9.6, 11); gs.lineTo(-9.6, 0);
+      var hole = new THREE.Path(); hole.absarc(0, 5.6, 4.8, 0, Math.PI * 2, true); gs.holes.push(hole);
+      var gg = new THREE.ExtrudeGeometry(gs, { depth: 1, bevelEnabled: true, bevelThickness: .15, bevelSize: .15, bevelSegments: 2, curveSegments: 40 });
+      gg.translate(0, 0, -.5);
+      mesh(gg, facadeJade, 0, 0, 26, g);
+      mesh(new THREE.TorusGeometry(4.8, .22, 8, 56), facadeGold, 0, 5.6, 26.65, g);
+      var cap = mesh(roofGeometry(10.6, 1.6, 9, 1.3, .5), thatchMat, 0, 11.1, 26, g);
+      [-1, 1].forEach(function (s) {
+        var w = toWorld(h, s * 7.2, 26); extraPosts.push([w.x, w.z, 2.4]);
+        facadeLamp(h, s * 11.6, 0, 27.5, 3, g);
+      });
+    } else if (id === "wuliangshou") {
+      hallCouplet(id, 1, 1.5, 12, 7.33, 20.7, 16.3, 0, g); hallCouplet(id, -1, 1.5, 12, -7.33, 20.7, 16.3, 0, g);
+      /* 寶幢: a pair of jewelled pillars on the terrace, three gilded canopies each */
+      [-1, 1].forEach(function (s) {
+        var px = s * 29, pz = 22, y = 13;
+        lotusSeat(1.8, px, y, pz, g);
+        cyl(.55, .7, 15, facadeJade, px, y + 1 + 7.5, pz, g, 12);
+        [6, 10.5, 14.5].forEach(function (cy, k) {
+          var r = 2.6 - k * .45;
+          mesh(new THREE.ConeGeometry(r, 1.4, 16), facadeGold, px, y + cy + .7, pz, g);
+          ball(.32, lampGlow, px + r * .9, y + cy - .2, pz, g); ball(.32, lampGlow, px - r * .9, y + cy - .2, pz, g);
+        });
+        ball(1, lampGlow, px, y + 18, pz, g); facadeGlow(h, px, y + 18, pz);
+      });
+    } else if (id === "amituo") {
+      hallCouplet(id, 1, 1.5, 12, 7.33, 10.5, 16.3, 0, g); hallCouplet(id, -1, 1.5, 12, -7.33, 10.5, 16.3, 0, g);
+      /* 四色蓮華: great lotus of blue, yellow, red and white, each shining its own colour */
+      [[-16, 31, 0x8fb8ff], [16, 31, 0xffd660], [-29, 38, 0xff7a6a], [29, 38, 0xffffff]].forEach(function (lt) {
+        var fg = flowerGeo.clone(), col = fg.attributes.color, pos = fg.attributes.position, hue = new THREE.Color(lt[2]);
+        for (var i = 0; i < col.count; i++) {
+          if (col.getX(i) > .8 && col.getZ(i) < .3) continue; /* the golden seed pod stays gold */
+          var c = new THREE.Color(0xfffaf2).lerp(hue, THREE.MathUtils.clamp(pos.getY(i) * .9 - .05, 0, 1));
+          col.setXYZ(i, c.r, c.g, c.b);
+        }
+        var lm = std(0xffffff, .5, 0, { vertexColors: true, emissive: hue.clone().lerp(new THREE.Color(0xffffff), .25), emissiveIntensity: .5 });
+        var f = mesh(fg, lm, lt[0], .05, lt[1], g); f.scale.setScalar(3.2); f.rotation.y = lt[0] * .1;
+        var pd = mesh(pads.geometry, pads.material, lt[0] + 1.5, .1, lt[1] + .8, g); pd.scale.set(4.6, 1, 4.6);
+      });
+    }
+  }
   var HALL_BUILD = {
     octagon: { build: octagonHall, foot: { r: 30 }, door: 32, clear: 42 },
     cliff: { build: cliffHall, foot: { rects: [[-27, 27, -18.4, 18.4]] }, door: 20, clear: 46 },
@@ -8765,6 +8959,7 @@ function initHall() {
     h.clear = Math.max(spec.clear * S, h.plat + 36);
     var c0 = X.children.length, g0 = glowSpots.length, e0 = extraPosts.length;
     spec.build(h);
+    hallFacade(h);
     for (var ci = c0; ci < X.children.length; ci++) {
       var ch = X.children[ci];
       var cd = Math.hypot(ch.position.x - h.x, ch.position.z - h.z);
