@@ -7010,6 +7010,8 @@ function initHall() {
     if(skyUniforms){
       updateGardenSky(h);
       if(zone==="outside"){ skyLight.intensity*=2.1; key.intensity*=3; fill.intensity*=.85; }
+    /* light bounced up from the sea of cloud is a warm white, not earth brown */
+    skyLight.groundColor.setHex(zone==="outside"?0xcdbca4:0x573329);
     }
     /* reflected surroundings now carry part of the ambient light */
     if(envTarget){ skyLight.intensity*=zone==="outside"?.8:.78; envDaylight=daylight; if(zone==="outside") refreshEnv(); else applyEnvLevel(); }
@@ -8686,6 +8688,7 @@ function initHall() {
      twice about its own centre, so a hall stands 9 to 13 m wide with eaves
      well overhead, and lifted onto its cloud platform. */
   var HALL_S = 2;
+  var aoSpots = []; /* soft contact shade under things standing on the cloud: [x, z, sizeX, sizeZ, rot, y] */
   SUTRA_HALLS.forEach(function (h) {
     if (h.id === "jingang") return;
     var spec = HALL_BUILD[h.style], S = HALL_S, hy = h.y || 0;
@@ -8970,7 +8973,7 @@ function initHall() {
       } else if (!groveClear(x, z)) continue;
       if (placed.some(function (q) { return Math.hypot(q[0] - x, q[1] - z) < 62; })) continue;
       /* full-grown trees, seven to eight metres tall */
-      placed.push([x, z]); jewelTree(x, z, rnd(2.3, 2.9));
+      placed.push([x, z]); jewelTree(x, z, rnd(2.3, 2.9)); aoSpots.push([x, z, 34, 34, 0, platformY(x, z) + .3]);
     }
   })();
 
@@ -9191,7 +9194,7 @@ function initHall() {
         lathe([[0, 49], [4.8, 49.2], [5.4, 51], [4.4, 53], [2.4, 54.4], [0, 54.8]], GOLD_L, g, 8);
         ball(2.4, dhPearl, 0, 57.6, 0, g);
         cyl(.35, .35, 5, GOLD_L, 0, 61.5, 0, g, 6);
-        extraPosts.push([cx, cz, 7]);
+        extraPosts.push([cx, cz, 7]); aoSpots.push([cx, cz, 24, 24, 0, .3]);
         glowSpots.push(cx, 58, cz);
       });
     });
@@ -9328,6 +9331,42 @@ function initHall() {
       box(30, 14, 26, farWall, 96, 13, -16, g); mesh(roofGeometry(22, 19, 8, 10, 3), goldRoof, 96, 20, -16, g);
       X.add(g);
     });
+  })();
+
+  /* contact shade: where a hall, a tree or a pillar meets the cloud the
+     light from the sky is partly blocked, so a soft darker band hugs its
+     foot. Without it everything seems to hover a hand above the ground,
+     which is one of the surest signs of a computer picture. */
+  (function () {
+    for (var k = 1; k < SUTRA_HALLS.length; k++) {
+      var sh = SUTRA_HALLS[k], hy = (sh.y || 0) + .32;
+      if (sh.id === "amituo") continue;
+      var c = Math.cos(sh.rot), sn = Math.sin(sh.rot);
+      if (sh.foot.r) aoSpots.push([sh.x, sh.z, sh.foot.r * 2 + 22, sh.foot.r * 2 + 22, 0, hy]);
+      (sh.foot.rects || []).forEach(function (r) {
+        var cx = (r[0] + r[1]) / 2, cz = (r[2] + r[3]) / 2;
+        aoSpots.push([sh.x + cx * c + cz * sn, sh.z - cx * sn + cz * c, r[1] - r[0] + 22, r[3] - r[2] + 22, sh.rot, hy]);
+      });
+    }
+    if (!aoSpots.length) return;
+    var N = 64, data = new Uint8Array(N * N * 4);
+    for (var j = 0; j < N; j++) for (var i = 0; i < N; i++) {
+      var u = Math.abs((i + .5) / N * 2 - 1), v = Math.abs((j + .5) / N * 2 - 1);
+      var d = Math.pow(Math.pow(u, 4) + Math.pow(v, 4), .25);
+      var a = 1 - THREE.MathUtils.smoothstep(d, .42, 1);
+      var o = (j * N + i) * 4; data[o] = data[o + 1] = data[o + 2] = 0; data[o + 3] = Math.round(255 * a * a);
+    }
+    var aoTex = new THREE.DataTexture(data, N, N, THREE.RGBAFormat); aoTex.needsUpdate = true;
+    var aoMat = new THREE.MeshBasicMaterial({ map: aoTex, color: 0x6a5238, transparent: true, opacity: .34, depthWrite: false,
+      polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, fog: true });
+    var aoGeo = new THREE.PlaneGeometry(1, 1); aoGeo.rotateX(-Math.PI / 2);
+    var ao = new THREE.InstancedMesh(aoGeo, aoMat, aoSpots.length), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0);
+    aoSpots.forEach(function (sp, n) {
+      q.setFromAxisAngle(up, sp[4]);
+      m4.compose(new THREE.Vector3(sp[0], sp[5], sp[1]), q, new THREE.Vector3(sp[2], 1, sp[3]));
+      ao.setMatrixAt(n, m4);
+    });
+    ao.instanceMatrix.needsUpdate = true; ao.renderOrder = 1; ao.frustumCulled = false; X.add(ao);
   })();
 
   var floatIsles = [];
@@ -10003,7 +10042,7 @@ function initHall() {
     var s;
     if (zone === "outside" && skyUniforms) {
       var sd = skyUniforms.sunDir.value, sun = skyUniforms.sunColor.value;
-      s = envScene(0x3d4a30, skyUniforms.horizon.value.getHex(), skyUniforms.top.value.getHex(),
+      s = envScene(0xeadfcd, skyUniforms.horizon.value.getHex(), skyUniforms.top.value.getHex(),
         sd.y > -.05 ? [[sd.x * 40, sd.y * 40, sd.z * 40, sun.getHex(), 5, 6]] : []);
     } else {
       /* the hall: dark floor, warm lacquer walls, lamp light above, and
