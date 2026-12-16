@@ -14345,7 +14345,7 @@ setTimeout(async function loadWorld(){try{await initHall()}catch(e){console.erro
   function segCount(index) { return Math.ceil(DURATIONS[index] / SEG_SECONDS); }
   function epSrc(index, seg) {
     var n = index + 1;
-    return "assets/audio/ep" + (n < 10 ? "0" : "") + n + "s" + seg + ".m4a";
+    return "assets/audio/ep" + (n < 10 ? "0" : "") + n + "s" + seg + ".mp3";
   }
   function episodeTime() { return currentSeg * SEG_SECONDS + (audio ? audio.currentTime || 0 : 0); }
   function fmtTime(sec) {
